@@ -15,7 +15,8 @@
   const region=Object.hasOwn(regionNames,params.get('region'))?params.get('region'):'';
   return {service,pkg,tier,region,place:cityRegions.includes(region)?regionNames[region]:'',combination:service==='polsterreinigung'&&params.get('kombi')==='ja'};
  }
- function photoError(files){
+ function photoError(files,required=false){
+  if(required&&!files.length)return 'Bitte laden Sie mindestens ein Foto Ihres Sofas hoch.';
   if(files.some(file=>!['image/jpeg','image/png'].includes(file.type)))return 'Bitte nur JPG- oder PNG-Fotos auswählen.';
   return files.reduce((sum,file)=>sum+file.size,0)>6*1024*1024?'Die Fotos dürfen zusammen höchstens 6 MB gross sein.':'';
  }
@@ -53,6 +54,22 @@
  const service=$('service'),pack=$('package'),tier=$('cleaning-tier'),condition=$('condition'),handover=$('auto-handover'),budget=$('budget'),contact=$('customer-contact'),place=$('customer-place'),send=$('send-offer'),panel=$('request-contact'),choice=$('service-choice');
  form.addEventListener('dgs:submission-ui',event=>renderSubmissionUI({...event.detail,form,status:$('quote-status'),button:send,document}));
  const fileInputs=Array.from(form.querySelectorAll('[data-photo]')),dates=[1,2,3].map(n=>$('date-'+n)),perService=new Map();let previousService='',objectURLs=[];
+ const photoFieldset=$('photo-1').closest('fieldset'),photoAnchor=document.createComment('original-photo-position');
+ photoFieldset.before(photoAnchor);
+ const photoLegend=photoFieldset.querySelector('legend'),photoHelp=photoFieldset.querySelector('.fine-print');
+ const originalPhotoLegend=photoLegend.textContent,originalPhotoHelp=photoHelp.textContent;
+ const wishesGeneral=form.querySelector('.sq-wishes-general'),originalWishesGeneral=wishesGeneral.textContent;
+ function syncPhotoRequirement(){
+  const required=service.value==='polsterreinigung',consent=form.querySelector('.consent');
+  if(required){if(photoFieldset.nextElementSibling!==consent)consent.before(photoFieldset);}
+  else if(photoFieldset.previousSibling!==photoAnchor)photoAnchor.after(photoFieldset);
+  photoLegend.textContent=required?'Mindestens ein Sofa-Foto *':originalPhotoLegend;
+  photoHelp.textContent=required?'Ein Übersichtsbild Ihres Sofas genügt, damit wir Grösse, Material und Zustand einschätzen können. Bis zu drei JPG- oder PNG-Fotos, zusammen höchstens 6 MB.':originalPhotoHelp;
+  wishesGeneral.textContent=required?'Name, Hinweise oder Termin · freiwillig':originalWishesGeneral;
+  $('clear-photos').textContent=required?'Ausgewählte Fotos entfernen':'Fotos weglassen';
+  fileInputs[0].required=required&&!fileInputs.some(input=>input.files.length);
+  validatePhotos(false);
+ }
  const now=new Date(),today=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);dates.forEach(input=>input.min=today);
  const label=()=>service.selectedOptions[0]?.text||'Reinigung';
  const setName=(control,name,enabled)=>{if(enabled)control.setAttribute('name',name);else control.removeAttribute('name');};
@@ -70,8 +87,11 @@
  function validateDates(){
   for(const input of dates){input.setCustomValidity('');if(input.value&&input.value<today)input.setCustomValidity('Bitte einen zukünftigen Termin wählen.');else if(input.value&&dates.filter(other=>other.value===input.value).length>1)input.setCustomValidity('Bitte unterschiedliche Termine auswählen.');}
  }
- function validatePhotos(){
-  const files=fileInputs.flatMap(input=>Array.from(input.files||[])),message=photoError(files);fileInputs.forEach(input=>input.setCustomValidity(message));$('photo-error').textContent=message;$('clear-photos').hidden=files.length===0;return !message;
+ function validatePhotos(showError=true){
+  const files=fileInputs.flatMap(input=>Array.from(input.files||[])),message=photoError(files,service.value==='polsterreinigung');
+  fileInputs.forEach(input=>input.setCustomValidity(message));
+  if(showError||!message)$('photo-error').textContent=message;
+  $('clear-photos').hidden=files.length===0;return !message;
  }
  function selectedEndScope(){const choice=endScopeSelection($('fixed-end-stores')?.checked!==false,$('fixed-end-cellar')?.checked!==false);const stores=$('end-stores-value'),cellar=$('end-cellar-value');if(stores)stores.value=choice.stores?'Ja – mitreinigen':'Nein – ausdrücklich abgewählt';if(cellar)cellar.value=choice.cellar?'Ja – mitreinigen':'Nein – ausdrücklich abgewählt';return choice;}
  function selectedScope(){const r=window.DGSFixedPrice.row(pack.value),e=fixedEstimate();const scope=r?(r.group==='end'?selectedEndScope().scope:window.DGSFixedPrice.data.groups[r.group].scope)+' Ausgewähltes Paket: '+r.label+'. Menge gleicher Pakete: '+(e.quantity||1)+'. Zusätze: '+(e.additional||[]).join('; ')+'.':(service.value==='endreinigung-abnahmegarantie'?selectedEndScope().scope:'Gewünschte Reinigung und genauer Umfang werden persönlich geklärt; kein Paket angenommen.');return scope+(condition.value?' Zustand: '+condition.selectedOptions[0].textContent+'.':'')+($('fixed-zone')?.value&&$('fixed-zone').value!=='unknown'?' Anfahrt / Übergabe: '+$('fixed-zone').selectedOptions[0].textContent+'.':'');}
@@ -153,7 +173,7 @@
  function summary(){return requestSummary({serviceLabel:label(),scope:selectedScope()+(window.DGSQuoteWizard?.scope()?' Auswahl: '+window.DGSQuoteWizard.scope():''),orientation:orientation(),place:place.value.trim()});}
  function renderPrice(){const F=window.DGSFixedPrice;F.render(document.getElementById('price-orientation'),service.value,false);$('price-orientation-note').textContent='';$('price-options').hidden=false;$('package-field').hidden=F.options(service.value).length===0;$('cleaning-tier-field').hidden=true;$('auto-handover-field').hidden=true;$('price-scope').textContent='Vereinbarter Umfang zum Fixpreis. Extras nur nach Absprache.';$('price-travel').textContent=service.value==='auto'||service.value==='autopolsterreinigung'?'Stationäre Reinigung im Silberturm in St. Gallen. Abholung und Rückgabe bis 15 km nach Vereinbarung kostenlos; weitere Strecken persönlich klären.':'Anfahrt bis 15 km ab Rorschach inklusive; darüber auf Anfrage.';window.DGSFixedPreviewForm?.sync(service.value);}
  function update(){
-  syncContact();validateDates();const auto=service.value==='auto',withScope=['auto','polsterreinigung','endreinigung-abnahmegarantie'].includes(service.value);
+  syncContact();validateDates();syncPhotoRequirement();const auto=service.value==='auto',withScope=['auto','polsterreinigung','endreinigung-abnahmegarantie'].includes(service.value);
   if(auto)handover.value=autoHandover($('fixed-zone')?.value).value;
   setName(pack,'Paket',Object.hasOwn(catalog,service.value)&&pack.value!=='custom');setName(tier,'Autoreinigung_Umfang',auto&&['basis','intensiv'].includes(tier.value));setName(condition,'Zustand',['normal','special'].includes(condition.value));setName(handover,'Auto_Uebergabe',auto&&handover.value!=='discuss');
   $('quote-location').value=auto?'rorschach':'unknown';
