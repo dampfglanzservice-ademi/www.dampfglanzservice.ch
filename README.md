@@ -53,3 +53,7 @@ Seitenaufrufe, click_whatsapp, click_call, click_email, inquiry_start, inquiry_s
 
 ## Customer clarity update 15 October 2026
 All services have free travel within 15 km driving distance of Rorschach. Car pickup and return are also free in that area; self-delivery only by confirmed appointment and location. The form asks for place rather than customer-calculated distance. Unknown travel now displays a cleaning-only range with explicit additional travel costs beyond 15 km, subject to written total-price confirmation. Nonstandard vehicles/sofas use personal quotes. Response within one day; cash/TWINT/transfer; new customers pay immediately after completion and transfer proof suffices. Regular changes require at least 24 hours; late cancellations handled personally with no invented fee. AXA liability insurance mentioned with actual coverage qualification.
+
+
+### Kritische Offerten-Skripte
+Die Offertenseite liefert ihre sieben vorhandenen Formular-/Darstellungsskripte in der HTML-Antwort aus, damit der Anfrageweg nicht von sieben zusätzlichen Ressourcenabrufen abhängt. Die Quelldateien im Repository bleiben massgeblich. Nach Änderungen an diesen Skripten immer `node tools/build-offerte-inline.cjs` ausführen und `node tools/build-offerte-inline.cjs --check` prüfen. Nicht den generierten Block in `offerte/index.html` manuell bearbeiten. Consent und Anfragezuordnung bleiben eigenständige, unveränderte Skripte.
