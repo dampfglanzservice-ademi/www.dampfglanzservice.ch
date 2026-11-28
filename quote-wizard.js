@@ -81,7 +81,7 @@ const scopeExamples = {
 const priceEntryCopy = {
   polsterreinigung: {
     title: 'Sofareinigung bei Ihnen zu Hause',
-    intro: 'Vor Ort in der Ostschweiz und im Kanton Zürich, auch Winterthur. Sofagrösse angeben – Gesamtpreis inklusive vereinbarter Anfahrt vor Auftrag.',
+    intro: 'Vor Ort in der Ostschweiz und im Kanton Zürich, auch Winterthur. Sofagrösse angeben und mindestens ein Foto hochladen – Gesamtpreis inklusive vereinbarter Anfahrt vor Auftrag.',
     summary: 'Sofa oder Polster angeben',
     scopeLabel: 'Was sollen wir reinigen? *',
     scopeExample: 'z. B. Ecksofa mit 5 Sitzplätzen, Stoff, Flecken auf der Sitzfläche',
