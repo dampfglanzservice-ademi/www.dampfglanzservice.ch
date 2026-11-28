@@ -82,6 +82,7 @@
  let fallbackScope=null,fallbackScopeService='';
  function syncServiceEntry(){
   const copy=serviceEntryCopy[service.value];
+  document.querySelectorAll('[data-quote-service-info]').forEach(section=>{section.hidden=section.dataset.quoteServiceInfo!==service.value;});
   originalHeadingParts.forEach(({el,text})=>el.textContent=copy?.title||text);
   serviceIntro.textContent=copy?.intro||'';serviceIntro.hidden=!copy;
   if(!fallbackScope)return;
