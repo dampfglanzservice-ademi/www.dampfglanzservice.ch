@@ -71,6 +71,33 @@
   validatePhotos(false);
  }
  const now=new Date(),today=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);dates.forEach(input=>input.min=today);
+
+ // Keep the selected service identifiable when the optional multi-step model cannot load.
+ const serviceEntryCopy={
+  polsterreinigung:{title:'Sofareinigung bei Ihnen zu Hause',intro:'Textilsofa: 2 Sitze CHF 200, 3 Sitze CHF 250 – inklusive Rückseite und Kissen. Vor Ort in der Ostschweiz und im Kanton Zürich, auch Winterthur. Mindestens ein Sofa-Foto hochladen; Gesamtpreis vor Auftrag.',scopeLabel:'Was sollen wir reinigen? *',scopeExample:'z. B. Ecksofa mit 5 Sitzplätzen, Stoff, Flecken auf der Sitzfläche'},
+  'endreinigung-abnahmegarantie':{title:'Umzugsreinigung zur Wohnungsabgabe',intro:'Umzugsreinigung mit Abnahmegarantie: bis 40 m² ab CHF 650. Küche, Bad, Geräte, Böden und Fenster inklusive. Storen und Keller sind enthalten und abwählbar. Gesamtpreis vor Auftrag.',scopeLabel:'Wie gross ist die Wohnung? *',scopeExample:'z. B. 4,5 Zimmer, ca. 95 m² und 2 Bäder'}
+ };
+ const originalHeadingParts=Array.from($('request-heading').children).map(el=>({el,text:el.textContent}));
+ const serviceIntro=document.createElement('p');serviceIntro.id='request-service-intro';serviceIntro.hidden=true;$('request-heading').after(serviceIntro);
+ let fallbackScope=null,fallbackScopeService='';
+ function syncServiceEntry(){
+  const copy=serviceEntryCopy[service.value];
+  originalHeadingParts.forEach(({el,text})=>el.textContent=copy?.title||text);
+  serviceIntro.textContent=copy?.intro||'';serviceIntro.hidden=!copy;
+  if(!fallbackScope)return;
+  if(fallbackScopeService!==service.value){fallbackScope.input.value='';fallbackScopeService=service.value;}
+  const needsScope=Boolean(copy&&pack.value==='custom');
+  fallbackScope.field.hidden=!needsScope;fallbackScope.input.disabled=!needsScope;fallbackScope.input.required=needsScope;
+  fallbackScope.label.textContent=copy?.scopeLabel||'';fallbackScope.input.placeholder=copy?.scopeExample||'';
+ }
+ function enableScopeFallback(){
+  if(window.DGSQuoteWizard)return;
+  const field=document.createElement('div'),label=document.createElement('label'),input=document.createElement('input');
+  field.className='field';label.htmlFor='fallback-custom-scope';input.id='fallback-custom-scope';input.name='Auftragsumfang';input.maxLength=300;
+  field.append(label,input);$('package-field').after(field);fallbackScope={field,label,input};syncServiceEntry();
+ }
+ if(document.readyState==='complete')enableScopeFallback();else document.addEventListener('DOMContentLoaded',enableScopeFallback,{once:true});
+
  const label=()=>service.selectedOptions[0]?.text||'Reinigung';
  const setName=(control,name,enabled)=>{if(enabled)control.setAttribute('name',name);else control.removeAttribute('name');};
  function packageList(){
@@ -170,10 +197,10 @@
   setText('quote-price-extras',extras.join(' · '));
   setText('quote-price-scope',row?$('selected-package-scope').textContent:'');
  }
- function summary(){return requestSummary({serviceLabel:label(),scope:selectedScope()+(window.DGSQuoteWizard?.scope()?' Auswahl: '+window.DGSQuoteWizard.scope():''),orientation:orientation(),place:place.value.trim()});}
+ function summary(){const detail=window.DGSQuoteWizard?.scope()||((fallbackScope&&!fallbackScope.input.disabled)?fallbackScope.input.value.trim():'');return requestSummary({serviceLabel:label(),scope:selectedScope()+(detail?' Auswahl: '+detail:''),orientation:orientation(),place:place.value.trim()});}
  function renderPrice(){const F=window.DGSFixedPrice;F.render(document.getElementById('price-orientation'),service.value,false);$('price-orientation-note').textContent=['polsterreinigung','endreinigung-abnahmegarantie'].includes(service.value)?'Paketpreise bei normalem Zustand. Gesamtpreis mit vereinbarter Anfahrt vor Auftrag.':'';$('price-options').hidden=false;$('package-field').hidden=F.options(service.value).length===0;$('cleaning-tier-field').hidden=true;$('auto-handover-field').hidden=true;$('price-scope').textContent='Vereinbarter Umfang zum Fixpreis. Extras nur nach Absprache.';$('price-travel').textContent=service.value==='auto'||service.value==='autopolsterreinigung'?'Stationäre Reinigung im Silberturm in St. Gallen. Abholung und Rückgabe bis 15 km nach Vereinbarung kostenlos; weitere Strecken persönlich klären.':'Anfahrt bis 15 km ab Rorschach inklusive; darüber auf Anfrage.';window.DGSFixedPreviewForm?.sync(service.value);}
  function update(){
-  syncContact();validateDates();syncPhotoRequirement();const auto=service.value==='auto',withScope=['auto','polsterreinigung','endreinigung-abnahmegarantie'].includes(service.value);
+  syncContact();validateDates();syncPhotoRequirement();syncServiceEntry();const auto=service.value==='auto',withScope=['auto','polsterreinigung','endreinigung-abnahmegarantie'].includes(service.value);
   if(auto)handover.value=autoHandover($('fixed-zone')?.value).value;
   setName(pack,'Paket',Object.hasOwn(catalog,service.value)&&pack.value!=='custom');setName(tier,'Autoreinigung_Umfang',auto&&['basis','intensiv'].includes(tier.value));setName(condition,'Zustand',['normal','special'].includes(condition.value));setName(handover,'Auto_Uebergabe',auto&&handover.value!=='discuss');
   $('quote-location').value=auto?'rorschach':'unknown';
