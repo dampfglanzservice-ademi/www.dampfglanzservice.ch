@@ -81,14 +81,14 @@ const scopeExamples = {
 const priceEntryCopy = {
   polsterreinigung: {
     title: 'Sofareinigung bei Ihnen zu Hause',
-    intro: 'Vor Ort in der Ostschweiz und im Kanton Zürich, auch Winterthur. Sofagrösse angeben und mindestens ein Foto hochladen – Gesamtpreis inklusive vereinbarter Anfahrt vor Auftrag.',
+    intro: 'Textilsofa: 2 Sitze CHF 200, 3 Sitze CHF 250 – inklusive Rückseite und Kissen. Vor Ort in der Ostschweiz und im Kanton Zürich, auch Winterthur. Mindestens ein Sofa-Foto hochladen; Gesamtpreis vor Auftrag.',
     summary: 'Sofa oder Polster angeben',
     scopeLabel: 'Was sollen wir reinigen? *',
     scopeExample: 'z. B. Ecksofa mit 5 Sitzplätzen, Stoff, Flecken auf der Sitzfläche',
   },
   'endreinigung-abnahmegarantie': {
     title: 'Umzugsreinigung zur Wohnungsabgabe',
-    intro: 'Die Abnahmegarantie ist inklusive. Wir stimmen die Reinigung auf Ihre Wohnungsabgabe ab und bestätigen Umfang und Fixpreis schriftlich.',
+    intro: 'Umzugsreinigung mit Abnahmegarantie: bis 40 m² ab CHF 650. Küche, Bad, Geräte, Böden und Fenster inklusive. Storen und Keller sind enthalten und abwählbar. Gesamtpreis vor Auftrag.',
     summary: 'Wohnungsgrösse und Umfang angeben',
     scopeLabel: 'Wie gross ist die Wohnung? *',
     scopeExample: 'z. B. 4,5 Zimmer, ca. 95 m² und 2 Bäder',
