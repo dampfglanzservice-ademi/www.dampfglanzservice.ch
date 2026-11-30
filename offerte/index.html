@@ -180,7 +180,7 @@
 <p id="quote-combination-note" class="fine-print" hidden>Ein zusätzlicher Wunsch ist vorgemerkt. Der Paketpreis gilt nur für die ausgewählte Hauptleistung; den gemeinsamen Gesamtpreis bestätigen wir persönlich.</p>
 <div class="sq-dates"><div class="field"><label for="date-1">Wunschtermin 1 · freiwillig</label><input id="date-1" type="date" name="Terminvorschlag_1"></div><div class="field"><label for="date-2">Wunschtermin 2 · freiwillig</label><input id="date-2" type="date" name="Terminvorschlag_2"></div><div class="field"><label for="date-3">Wunschtermin 3 · freiwillig</label><input id="date-3" type="date" name="Terminvorschlag_3"></div><div class="field"><label for="time-window">Mögliche Uhrzeiten · freiwillig</label><input id="time-window" name="Zeitfenster" maxlength="200" placeholder="z. B. vormittags"></div></div>
 <p class="fine-print">Ein Wunschtermin ist noch keine Terminbuchung.</p>
-<fieldset class="sq-photos"><legend>Fotos hinzufügen · freiwillig</legend><p class="fine-print">Bis zu drei JPG- oder PNG-Fotos, zusammen höchstens 6 MB.</p><label for="photo-1">Foto 1</label><input id="photo-1" type="file" name="attachment" accept="image/jpeg,image/png" data-photo><label for="photo-2">Foto 2</label><input id="photo-2" type="file" name="attachment2" accept="image/jpeg,image/png" data-photo><label for="photo-3">Foto 3</label><input id="photo-3" type="file" name="attachment3" accept="image/jpeg,image/png" data-photo><p id="photo-error" role="alert"></p><div id="photo-preview"></div><button type="button" id="clear-photos" class="button secondary" hidden>Fotos weglassen</button></fieldset>
+<fieldset class="sq-photos"><legend>Fotos hinzufügen · freiwillig</legend><p class="fine-print">Bis zu drei Fotos: JPG, PNG, WebP oder HEIC/HEIF vom iPhone. Zusammen höchstens 6 MB.</p><label for="photo-1">Foto 1</label><input id="photo-1" type="file" name="attachment" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" data-photo><label for="photo-2">Foto 2</label><input id="photo-2" type="file" name="attachment2" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" data-photo><label for="photo-3">Foto 3</label><input id="photo-3" type="file" name="attachment3" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" data-photo><p id="photo-error" role="alert"></p><div id="photo-preview"></div><button type="button" id="clear-photos" class="button secondary" hidden>Fotos weglassen</button></fieldset>
 </div></details>
 <details class="sq-option" id="request-budget"><summary><strong>Preiswunsch persönlich besprechen</strong><span>Auch nach Erhalt Ihrer Offerte · freiwillig</span></summary><div class="sq-option-body">
 <div class="sq-budget-choices"><label><input type="radio" name="Budgetwunsch" data-budget-mode="open" value="Noch offen – bitte beraten">Noch offen – bitte beraten</label><label><input type="radio" name="Budgetwunsch" data-budget-mode="limit" value="Ich möchte einen Preiswunsch nennen">Ich möchte einen Preiswunsch nennen</label></div>
@@ -518,7 +518,7 @@ const saved=fixedOptionMemory.get(service);if(saved)for(const id of ids){const e
  }
  function photoError(files,required=false){
   if(required&&!files.length)return 'Bitte laden Sie mindestens ein Foto Ihres Sofas hoch.';
-  if(files.some(file=>!['image/jpeg','image/png'].includes(file.type)))return 'Bitte nur JPG- oder PNG-Fotos auswählen.';
+  if(files.some(file=>{const type=String(file.type||'').toLowerCase();return !['image/jpeg','image/png','image/webp','image/heic','image/heif','image/heic-sequence','image/heif-sequence'].includes(type)&&!(type===''&&/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name||''));}))return 'Bitte ein JPG-, PNG-, WebP- oder HEIC/HEIF-Foto auswählen.';
   return files.reduce((sum,file)=>sum+file.size,0)>6*1024*1024?'Die Fotos dürfen zusammen höchstens 6 MB gross sein.':'';
  }
  function autoHandover(zone){
@@ -565,7 +565,7 @@ const saved=fixedOptionMemory.get(service);if(saved)for(const id of ids){const e
   if(required){if(photoFieldset.nextElementSibling!==consent)consent.before(photoFieldset);}
   else if(photoFieldset.previousSibling!==photoAnchor)photoAnchor.after(photoFieldset);
   photoLegend.textContent=required?'Mindestens ein Sofa-Foto *':originalPhotoLegend;
-  photoHelp.textContent=required?'Ein Übersichtsbild Ihres Sofas genügt, damit wir Grösse, Material und Zustand einschätzen können. Bis zu drei JPG- oder PNG-Fotos, zusammen höchstens 6 MB.':originalPhotoHelp;
+  photoHelp.textContent=required?'Ein Übersichtsbild Ihres Sofas genügt, damit wir Grösse, Material und Zustand einschätzen können. Bis zu drei Fotos: JPG, PNG, WebP oder HEIC/HEIF vom iPhone. Zusammen höchstens 6 MB.':originalPhotoHelp;
   wishesGeneral.textContent=required?'Name, Hinweise oder Termin · freiwillig':originalWishesGeneral;
   $('clear-photos').textContent=required?'Ausgewählte Fotos entfernen':'Fotos weglassen';
   fileInputs[0].required=required&&!fileInputs.some(input=>input.files.length);
@@ -734,7 +734,7 @@ const saved=fixedOptionMemory.get(service);if(saved)for(const id of ids){const e
  service.addEventListener('change',()=>showService(service.value));form.addEventListener('input',update);
  form.addEventListener('change',event=>{if(event.target.matches('[data-photo]')){
   objectURLs.forEach(URL.revokeObjectURL);objectURLs=[];$('photo-preview').replaceChildren();
-  if(validatePhotos())for(const input of fileInputs){if(!input.files.length)continue;const file=input.files[0],url=URL.createObjectURL(file),figure=document.createElement('figure'),image=document.createElement('img'),caption=document.createElement('figcaption'),remove=document.createElement('button');objectURLs.push(url);image.src=url;image.alt='Foto-Vorschau';caption.textContent=file.name;remove.type='button';remove.textContent='Foto entfernen';remove.addEventListener('click',()=>{input.value='';input.dispatchEvent(new Event('change',{bubbles:true}));});figure.append(image,caption,remove);$('photo-preview').append(figure);}
+  if(validatePhotos())for(const input of fileInputs){if(!input.files.length)continue;const file=input.files[0],url=URL.createObjectURL(file),figure=document.createElement('figure'),image=document.createElement('img'),caption=document.createElement('figcaption'),remove=document.createElement('button');objectURLs.push(url);image.src=url;image.alt='Foto-Vorschau';image.addEventListener('error',()=>{image.remove();caption.textContent=file.name+' – ausgewählt; für dieses Format ist hier keine Vorschau verfügbar.';},{once:true});caption.textContent=file.name;remove.type='button';remove.textContent='Foto entfernen';remove.addEventListener('click',()=>{input.value='';input.dispatchEvent(new Event('change',{bubbles:true}));});figure.append(image,caption,remove);$('photo-preview').append(figure);}
   if(!isTest&&fileInputs.some(input=>input.files.length)){try{window.DGSMeasurement?.step('quote','photos',false);}catch{}}
  }update();});
  $('clear-photos').addEventListener('click',()=>{fileInputs.forEach(input=>{input.value='';input.setCustomValidity('');});objectURLs.forEach(URL.revokeObjectURL);objectURLs=[];$('photo-preview').replaceChildren();validatePhotos();});
@@ -1183,6 +1183,7 @@ render(false);
 <!-- END GENERATED OFFERTEN SCRIPTS -->
 </body>
 </html>
+
 
 
 

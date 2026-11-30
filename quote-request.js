@@ -17,7 +17,7 @@
  }
  function photoError(files,required=false){
   if(required&&!files.length)return 'Bitte laden Sie mindestens ein Foto Ihres Sofas hoch.';
-  if(files.some(file=>!['image/jpeg','image/png'].includes(file.type)))return 'Bitte nur JPG- oder PNG-Fotos auswählen.';
+  if(files.some(file=>{const type=String(file.type||'').toLowerCase();return !['image/jpeg','image/png','image/webp','image/heic','image/heif','image/heic-sequence','image/heif-sequence'].includes(type)&&!(type===''&&/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name||''));}))return 'Bitte ein JPG-, PNG-, WebP- oder HEIC/HEIF-Foto auswählen.';
   return files.reduce((sum,file)=>sum+file.size,0)>6*1024*1024?'Die Fotos dürfen zusammen höchstens 6 MB gross sein.':'';
  }
  function autoHandover(zone){
@@ -64,7 +64,7 @@
   if(required){if(photoFieldset.nextElementSibling!==consent)consent.before(photoFieldset);}
   else if(photoFieldset.previousSibling!==photoAnchor)photoAnchor.after(photoFieldset);
   photoLegend.textContent=required?'Mindestens ein Sofa-Foto *':originalPhotoLegend;
-  photoHelp.textContent=required?'Ein Übersichtsbild Ihres Sofas genügt, damit wir Grösse, Material und Zustand einschätzen können. Bis zu drei JPG- oder PNG-Fotos, zusammen höchstens 6 MB.':originalPhotoHelp;
+  photoHelp.textContent=required?'Ein Übersichtsbild Ihres Sofas genügt, damit wir Grösse, Material und Zustand einschätzen können. Bis zu drei Fotos: JPG, PNG, WebP oder HEIC/HEIF vom iPhone. Zusammen höchstens 6 MB.':originalPhotoHelp;
   wishesGeneral.textContent=required?'Name, Hinweise oder Termin · freiwillig':originalWishesGeneral;
   $('clear-photos').textContent=required?'Ausgewählte Fotos entfernen':'Fotos weglassen';
   fileInputs[0].required=required&&!fileInputs.some(input=>input.files.length);
@@ -233,7 +233,7 @@
  service.addEventListener('change',()=>showService(service.value));form.addEventListener('input',update);
  form.addEventListener('change',event=>{if(event.target.matches('[data-photo]')){
   objectURLs.forEach(URL.revokeObjectURL);objectURLs=[];$('photo-preview').replaceChildren();
-  if(validatePhotos())for(const input of fileInputs){if(!input.files.length)continue;const file=input.files[0],url=URL.createObjectURL(file),figure=document.createElement('figure'),image=document.createElement('img'),caption=document.createElement('figcaption'),remove=document.createElement('button');objectURLs.push(url);image.src=url;image.alt='Foto-Vorschau';caption.textContent=file.name;remove.type='button';remove.textContent='Foto entfernen';remove.addEventListener('click',()=>{input.value='';input.dispatchEvent(new Event('change',{bubbles:true}));});figure.append(image,caption,remove);$('photo-preview').append(figure);}
+  if(validatePhotos())for(const input of fileInputs){if(!input.files.length)continue;const file=input.files[0],url=URL.createObjectURL(file),figure=document.createElement('figure'),image=document.createElement('img'),caption=document.createElement('figcaption'),remove=document.createElement('button');objectURLs.push(url);image.src=url;image.alt='Foto-Vorschau';image.addEventListener('error',()=>{image.remove();caption.textContent=file.name+' – ausgewählt; für dieses Format ist hier keine Vorschau verfügbar.';},{once:true});caption.textContent=file.name;remove.type='button';remove.textContent='Foto entfernen';remove.addEventListener('click',()=>{input.value='';input.dispatchEvent(new Event('change',{bubbles:true}));});figure.append(image,caption,remove);$('photo-preview').append(figure);}
   if(!isTest&&fileInputs.some(input=>input.files.length)){try{window.DGSMeasurement?.step('quote','photos',false);}catch{}}
  }update();});
  $('clear-photos').addEventListener('click',()=>{fileInputs.forEach(input=>{input.value='';input.setCustomValidity('');});objectURLs.forEach(URL.revokeObjectURL);objectURLs=[];$('photo-preview').replaceChildren();validatePhotos();});
@@ -248,4 +248,5 @@
  if(ctx.service){perService.set(ctx.service,{pkg:ctx.pkg,tier:ctx.tier,condition:'',handover:'discuss'});showService(ctx.service,false);if(ctx.pkg!=='custom'||ctx.tier)$('request-price').open=true;}
  else{packageList();update();}
 })();
+
 
