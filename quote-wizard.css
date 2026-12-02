@@ -35,3 +35,24 @@
   line-height: 1.2;
   text-wrap: balance;
 }
+
+/* A direct service enquiry starts with scope; existing evidence precedes contact details. */
+#quote-form .direct-service-detail { margin: 12px 0; }
+#quote-form .quote-confidence { margin: 18px 0; padding: 14px; border: 1px solid #dce3e4; border-radius: 10px; background: #fff; font-size: 15px; line-height: 1.45; }
+#quote-form .quote-confidence-owner { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+#quote-form .quote-confidence-owner img { width: 48px; height: 52px; flex: 0 0 48px; object-fit: contain; }
+#quote-form .quote-confidence-owner p { margin: 0; }
+#quote-form .quote-confidence > a { display: inline-block; min-height: 44px; padding: 10px 0; }
+#quote-form .quote-confidence-review { border: 0; margin: 4px 0 0; padding: 0; }
+#quote-form .quote-confidence-review > summary { min-height: 44px; margin: 0; padding: 10px 0; font-size: 15px; line-height: 1.5; }
+#quote-form .quote-confidence-review blockquote { margin: 8px 0; font-size: 16px; }
+.direct-service-inquiry #quote-form #request-price > summary { min-height: 44px; margin: 0; padding: 10px 12px; line-height: 1.5; }
+.direct-service-inquiry #quote-form #package-field { margin-top: 0; }
+@media (max-width: 600px) {
+  .direct-service-inquiry .breadcrumbs { padding-top: 6px; padding-bottom: 6px; }
+  .direct-service-inquiry #quote-form #selected-service-row { min-height: 44px; margin-bottom: 6px; padding-bottom: 4px; }
+  .direct-service-inquiry #quote-form .sofa-quote-contact { margin: 4px 0 8px; }
+  .direct-service-inquiry #quote-form #request-price { margin: 10px 0 18px; }
+  .direct-service-inquiry #quote-form #request-price > .sq-option-body { padding: 12px; }
+}
+

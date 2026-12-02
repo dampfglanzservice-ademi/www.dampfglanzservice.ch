@@ -19,16 +19,28 @@ vehicleLocation.hidden = true;
 selectedRow.after(vehicleLocation);
 const overviewBack=document.createElement('nav');overviewBack.className='nav guided-overview-nav';overviewBack.innerHTML='<button type="button" class="secondary" id="guided-back">Zurück</button>';
 overviewPart.append(overviewBack,sendSlot);
-const sofaServiceInfo = document.createElement('p');
-sofaServiceInfo.className = 'fine-print';
+const sofaServiceInfo = document.createElement('aside');
+sofaServiceInfo.className = 'quote-confidence';
+sofaServiceInfo.setAttribute('aria-label', 'Ihr persönlicher Ansprechpartner');
 sofaServiceInfo.hidden = true;
+const confidenceOwner = document.createElement('div');
+confidenceOwner.className = 'quote-confidence-owner';
+confidenceOwner.innerHTML = '<img src="/assets/ferki-ademi-weiss-480.webp" width="48" height="52" loading="lazy" decoding="async" alt="Ferki Ademi"><p><a href="/ueber-uns/" target="_blank" rel="noopener"><strong>Ferki Ademi · Inhaber</strong></a><br>Ihr persönlicher Ansprechpartner.<br><span class="fine-print">Betriebshaftpflicht bei AXA vorhanden.</span></p>';
 const sofaServiceLink = document.createElement('a');
 sofaServiceLink.href = '/polsterreinigung/';
 sofaServiceLink.target = '_blank';
 sofaServiceLink.rel = 'noopener';
 sofaServiceLink.textContent = 'Leistung und Arbeitsbeispiel ansehen ↗';
 sofaServiceLink.setAttribute('aria-label', 'Sofareinigung: Leistung und Arbeitsbeispiel ansehen (neuer Tab)');
-sofaServiceInfo.append(sofaServiceLink);
+const endServiceLink = document.createElement('a');
+endServiceLink.href = '/endreinigung-abnahmegarantie/';
+endServiceLink.target = '_blank';
+endServiceLink.rel = 'noopener';
+endServiceLink.textContent = 'Leistungsumfang und Abnahmegarantie ansehen';
+const sofaCustomerVoice = document.createElement('details');
+sofaCustomerVoice.className = 'quote-confidence-review';
+sofaCustomerVoice.innerHTML = '<summary>Kundenstimme zur Sofareinigung</summary><blockquote>„Er war sehr gründlich und hat sich sogar um die kleinsten Flecken gekümmert.“</blockquote><p class="fine-print">Galina Salima · Google-Bewertung zur Sofareinigung · Auszug, geprüft am 28.10.2026.</p><a href="https://www.google.com/maps/contrib/102387221085006909757/reviews?hl=de-CH" target="_blank" rel="noopener">Originalbewertung lesen</a>';
+sofaServiceInfo.append(confidenceOwner, sofaServiceLink, endServiceLink, sofaCustomerVoice);
 overviewPart.querySelector('h3').before(sofaServiceInfo);
 const customerPlaceInput = document.getElementById('customer-place');
 const originalPlacePlaceholder = customerPlaceInput.placeholder;
@@ -82,6 +94,8 @@ const priceEntryCopy = {
   polsterreinigung: {
     title: 'Sofareinigung bei Ihnen zu Hause',
     intro: 'Textilsofa: 2 Sitze CHF 200, 3 Sitze CHF 250 – inklusive Rückseite und Kissen. Vor Ort in der Ostschweiz und im Kanton Zürich, auch Winterthur. Mindestens ein Sofa-Foto hochladen; Gesamtpreis vor Auftrag.',
+    brief: 'Textilsofa: 2 Sitze CHF 200, 3 Sitze CHF 250 – inklusive Rückseite und Kissen.',
+    detail: 'Vor Ort in der Ostschweiz und im Kanton Zürich, auch Winterthur. Mindestens ein Sofa-Foto hochladen; Gesamtpreis vor Auftrag.',
     summary: 'Sofa oder Polster angeben',
     scopeLabel: 'Was sollen wir reinigen? *',
     scopeExample: 'z. B. Ecksofa mit 5 Sitzplätzen, Stoff, Flecken auf der Sitzfläche',
@@ -89,6 +103,8 @@ const priceEntryCopy = {
   'endreinigung-abnahmegarantie': {
     title: 'Umzugsreinigung zur Wohnungsabgabe',
     intro: 'Umzugsreinigung mit Abnahmegarantie: bis 40 m² ab CHF 650. Küche, Bad, Geräte, Böden und Fenster inklusive. Storen und Keller sind enthalten und abwählbar. Gesamtpreis vor Auftrag.',
+    brief: 'Umzugsreinigung mit Abnahmegarantie: bis 40 m² ab CHF 650.',
+    detail: 'Küche, Bad, Geräte, Böden und Fenster inklusive. Storen und Keller sind enthalten und abwählbar. Gesamtpreis vor Auftrag.',
     summary: 'Wohnungsgrösse und Umfang angeben',
     scopeLabel: 'Wie gross ist die Wohnung? *',
     scopeExample: 'z. B. 4,5 Zimmer, ca. 95 m² und 2 Bäder',
@@ -110,6 +126,11 @@ scopeInput.maxLength = 300;
 scopeInput.disabled = true;
 customScope.append(scopeLabel, scopeInput);
 scopePackageField.after(customScope);
+const serviceEntryDetail = document.createElement('p');
+serviceEntryDetail.className = 'fine-print direct-service-detail';
+serviceEntryDetail.hidden = true;
+customScope.after(serviceEntryDetail);
+const orientationNote = document.getElementById('price-orientation-note');
 let scopeService = null;
 
 function syncPriceScope() {
@@ -274,20 +295,28 @@ function objectOption(option,key){const hints={"sofa":"z. B. 2- oder 3-Sitzer","
 function questionMarkup(q){const value=(model.answers[model.service]||{})[q.id],vehicle=q.id==='vehicle'&&['auto','autopolsterreinigung'].includes(model.service),mapping=illustratedQuestions[model.service],illustrated=!vehicle&&mapping?.question===q.id;return `<fieldset id="question-${q.id}"><legend tabindex="-1">${esc(q.label)}</legend><p class="hint">${esc(q.multi?(q.hint||'').replace(/^Mehrfachwahl[.;]?\s*/,''):q.hint||'')}${q.multi?' Mehrfachauswahl; danach «Weiter».':''}</p><div class="options${vehicle?' vehicle-options':illustrated?' object-options':''}">${q.options.map((o,index)=>{const imageKey=illustrated?mapping.icons[index]:null;return `<button type="button" class="option${vehicle&&index<3?' vehicle-option':imageKey?' object-option':''}" data-question="${q.id}" data-value="${esc(o)}" ${vehicle||imageKey?`aria-label="${esc(o)}"`:''} aria-pressed="${Array.isArray(value)?value.includes(o):value===o}">${vehicle?vehicleOption(o,index):imageKey?objectOption(o,imageKey):esc(o)}</button>`;}).join('')}</div></fieldset>`;}
 function render(focus=true){cancelAdvance();if(lock())return;overviewPart.append(sendSlot);const headerHeight=document.querySelector('.header')?.getBoundingClientRect().height||72;form.style.setProperty('--qw-header',Math.max(0,Math.ceil(headerHeight)+16-(parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)||0))+'px');legacyChoice.hidden=true;const s=service(),last=s?s.groups.length+2:0,contactStage=s?s.groups.length+1:-1;
 const singlePageInquiry = ['polsterreinigung', 'endreinigung-abnahmegarantie'].includes(s?.id) && stage > 0;
+document.body.classList.toggle('direct-service-inquiry', singlePageInquiry);
+if (singlePageInquiry) customScope.after(serviceEntryDetail, orientationNote);
+else priceBlock.querySelector('.sq-option-body').prepend(orientationNote);
 sofaOptionalSummary.textContent = s?.id === 'endreinigung-abnahmegarantie' ? 'Anfahrt ergänzen · freiwillig' : 'Zusätze und Anfahrt ergänzen · freiwillig';
 if (singlePageInquiry) stage = last;
 sofaOptional.open = !singlePageInquiry;
 sofaOptionalSummary.hidden = !singlePageInquiry;
 sofaOptional.style.display = singlePageInquiry ? '' : 'contents';
 vehicleLocation.hidden = !['auto','autopolsterreinigung'].includes(s?.id);
-sofaServiceInfo.hidden = s?.id !== 'polsterreinigung' || stage === 0;
+sofaServiceInfo.hidden = !singlePageInquiry;
+sofaServiceLink.hidden = s?.id !== 'polsterreinigung';
+sofaCustomerVoice.hidden = s?.id !== 'polsterreinigung';
+endServiceLink.hidden = s?.id !== 'endreinigung-abnahmegarantie';
 customerPlaceInput.placeholder = s?.id === 'polsterreinigung' ? 'PLZ und Ort' : originalPlacePlaceholder;
 for (const contact of directContactLinks) contact.hidden = !s || (singlePageInquiry && contact.parentElement === overviewPart);
 const priceCopy = stage > 0 ? priceEntryCopy[s?.id] : undefined;
+serviceEntryDetail.textContent = priceCopy?.detail || '';
+serviceEntryDetail.hidden = !singlePageInquiry || !priceCopy?.detail;
 offerTitle.textContent = priceCopy?.title || '';
 offerTitle.hidden = !priceCopy || (stage === last && !singlePageInquiry);
 const hasPackages = Boolean(s && window.DGSFixedPrice.options(s.id).length);
-guideBenefit.textContent = stage === 0 ? 'Wählen Sie die gewünschte Reinigung.' : priceCopy?.intro || (hasPackages ? 'Wählen Sie ein Paket oder beschreiben Sie den gewünschten Umfang.' : 'Beschreiben Sie kurz, was und wie viel wir reinigen sollen. Ungefähre Angaben genügen.');
+guideBenefit.textContent = stage === 0 ? 'Wählen Sie die gewünschte Reinigung.' : priceCopy?.brief || priceCopy?.intro || (hasPackages ? 'Wählen Sie ein Paket oder beschreiben Sie den gewünschten Umfang.' : 'Beschreiben Sie kurz, was und wie viel wir reinigen sollen. Ungefähre Angaben genügen.');
 priceSummary.textContent = priceCopy?.summary || 'Reinigungsumfang angeben';
 priceContinue.textContent = priceCopy ? 'Weiter zur Preisübersicht' : 'Weiter zu Kontakt und Übersicht';
 guideBenefit.hidden=!!s&&stage===last&&stage>0&&!singlePageInquiry;panel.hidden=!s||stage===0||(stage!==contactStage&&stage!==last);packagePart.hidden=!s||stage===0||stage!==contactStage;overviewPart.hidden=!s||stage===0||stage!==last;sendSlot.hidden=stage!==last||stage===0;let body='';
@@ -336,3 +365,4 @@ if(initial&&M.services.some(s=>s.id===initial)){
 }
 render(false);
 })();
+
