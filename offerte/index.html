@@ -916,11 +916,11 @@ const zone=host.querySelector("#fixed-zone").closest(".field");
   const regionalContext=(vehicleService?' Reinigung im Silberturm in St. Gallen.':'')+
    (enteredPlace?(vehicleService?' Meine PLZ / mein Ort: ':' Einsatzort: ')+enteredPlace+'.':
     ctx.region?' Region: '+regionNames[ctx.region]+'.':'');
-  const customScope=pack.value==='custom'?scopeDetails().slice(0,500):'';
+  const customScope=pack.value==='custom'?($('guided-custom-scope')?.value.trim()||scopeDetails()).slice(0,500):'';
   const transfer=vehicleService?{
    bring:' Ich bringe das Fahrzeug zum Silberturm und hole es dort wieder ab.',
    pickup15:' Ich wünsche die kostenlose Abholung und Rückgabe bis 15 km ab Silberturm.',
-   outside15:' Ich wünsche Abholung und Rückgabe. Bitte bestätigen Sie die Kosten dafür.'
+   outside15:' Ich wünsche Abholung und Rückgabe ausserhalb des Gratisradius.'
   }[handover.value]||'':'';
   const messageStart=(parts.length?'Guten Tag, ich möchte '+parts.join(' · ')+' anfragen.':'Guten Tag, ich möchte eine Reinigung unverbindlich anfragen.')+regionalContext+transfer+(customScope?' Gewünschte Reinigung: '+customScope.replace(/[.!?]$/,'')+'.':'')+(service.value==='endreinigung-abnahmegarantie'?' Storen: '+(selectedEndScope().stores?'mitreinigen':'nicht gewünscht')+'. Keller: '+(selectedEndScope().cellar?'mitreinigen':'nicht gewünscht')+'.':'');
   for(const id of ['fixed-end-stores','fixed-end-cellar','end-stores-value','end-cellar-value']){const el=$(id);if(el)el.disabled=service.value!=='endreinigung-abnahmegarantie';}if(service.value==='endreinigung-abnahmegarantie')selectedEndScope();selectedInclusions();$('quote-combination-note').hidden=!$('combine-services').value.trim();{const r=window.DGSFixedPrice.row(pack.value),caption=pack.selectedOptions[0]?.dataset.scopeLabel||pack.selectedOptions[0]?.textContent||'',detail=$('selected-package-detail');detail.textContent=r?.label||'';const norm=x=>x.toLowerCase().replace(/[^a-z0-9äöü]/g,'');detail.hidden=!r||norm(caption)===norm(r.label);}renderOverview();
