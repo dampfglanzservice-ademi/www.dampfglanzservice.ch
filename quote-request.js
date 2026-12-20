@@ -159,11 +159,10 @@
    }
    travelSelection={key,zone};
   }
-  message.hidden=!key;
   let detail='';
   if(km!==null&&zone.value===nextZone&&(nextZone!=='fahrstrecke'||distance.value===nextDistance)){
-   detail='Ab Rorschach bis Ortsmitte: ca. '+new Intl.NumberFormat('de-CH').format(km)+' km. Bei abweichender Strecke bitte die Anfahrt anpassen.';
-  }else if(km===null&&zone.value==='unknown'){
+   detail=km===0?'Anfahrt innerhalb von Rorschach inklusive.':'Ab Rorschach bis Ortsmitte: ca. '+new Intl.NumberFormat('de-CH').format(km)+' km. Bei abweichender Strecke bitte die Anfahrt anpassen.';
+  }else if(key&&km===null&&zone.value==='unknown'){
    detail='Für diesen Ort bitte unten die Anfahrt auswählen.';
   }
   if(message.textContent!==detail)message.textContent=detail;
