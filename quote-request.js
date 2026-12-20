@@ -120,6 +120,8 @@
   condition.options[1].textContent=end?'Wohnung leer, normal verschmutzt':'Normale Alltagsspuren';
   condition.options[2].textContent=end?'Wohnung bewohnt oder stark verschmutzt':'Sonderfall / starke Spuren';
   $('handover-date').disabled=!end;
+  const distance=$('fixed-distance');
+  if(distance){const active=$('fixed-zone').value==='bis30';distance.disabled=!active;distance.required=active;$('fixed-distance-field').hidden=!active;}
  }
  function validateDates(){
   for(const input of dates){input.setCustomValidity('');if(input.value&&input.value<today)input.setCustomValidity('Bitte einen zukünftigen Termin wählen.');else if(input.value&&dates.filter(other=>other.value===input.value).length>1)input.setCustomValidity('Bitte unterschiedliche Termine auswählen.');}
@@ -147,7 +149,7 @@
   }
   $('selected-package-scope').textContent=scope;
  }
- function fixedEstimate(){return window.DGSFixedPrice.quote({service:service.value,rowID:pack.value,quantity:Number($('fixed-quantity')?.value||1),condition:condition.value||'unknown',zone:$('fixed-zone')?.value||'unknown',petHair:$('fixed-pets')?.checked||false,additionalRow:$('fixed-headboard')?.value||'',stores:Number($('fixed-stores')?.value||0)});}
+ function fixedEstimate(){return window.DGSFixedPrice.quote({service:service.value,rowID:pack.value,quantity:Number($('fixed-quantity')?.value||1),condition:condition.value||'unknown',zone:$('fixed-zone')?.value||'unknown',distanceKm:$('fixed-distance')?.valueAsNumber,petHair:$('fixed-pets')?.checked||false,additionalRow:$('fixed-headboard')?.value||'',stores:Number($('fixed-stores')?.value||0)});}
  function orientation(){if(service.value==='endreinigung-abnahmegarantie'&&selectedEndScope().reduced)return 'Preisübersicht\nStoren oder Keller abgewählt: angepasster Gesamtpreis folgt mit der persönlichen Offerte.';const e=fixedEstimate(),r=window.DGSFixedPrice.row(pack.value);if(!e.available)return 'Preisübersicht\nGesamtpreis nach persönlicher Bestätigung.'+(service.value==='auto'?'\n'+autoHandover($('fixed-zone')?.value).label:'');const unit=r.unit==='je Termin'?' pro Reinigung':'';const lines=['Ihre Übersicht',r.label+(e.quantity>1?' · '+e.quantity+' Pakete':''),...e.additional];if(e.minimumApplied)lines.push('Mindestauftragswert: CHF '+e.minimum);if(e.total!==null&&service.value!=='teppichreinigung')lines.push('Gesamtpreis: CHF '+e.total+unit+' inkl. MwSt.');else {lines.push('Paket und Zusätze: CHF '+e.min+unit+' inkl. MwSt.');lines.push('Gesamtpreis nach persönlicher Bestätigung.');}if(service.value==='auto')lines.push(autoHandover($('fixed-zone')?.value).label);else if(service.value==='matratzenreinigung')lines.push('Eine Liegefläche und zugängliche Seiten.');else if(service.value==='teppichreinigung')lines.push('Material und Abholtermin noch bestätigen.');else if(!e.travelConfirmed)lines.push('Anfahrt noch klären.');return lines.join('\n');}
  function renderOverview(){
   if(!$('quote-price-label')){
@@ -178,6 +180,8 @@
      notes.push('Stadt Zürich: Anfahrt CHF '+estimate.travel+' im angezeigten Betrag enthalten.');
      if(row.group==='end')notes.push('Mit Abnahmegarantie und kostenloser Nachreinigung im beauftragten Umfang.');
      if(row.group==='polster'&&!estimate.minimumApplied)notes.push('Mindestauftragswert CHF 300 inklusive Anfahrt.');
+    }else if(zone==='bis30'){
+     notes.push(estimate.travelConfirmed?'Anfahrt CHF '+estimate.travel+' im Gesamtpreis enthalten. Die ersten 15 km pro Weg sind inklusive.':'Einfache Fahrstrecke ab Rorschach eingeben, damit wir die Anfahrt berechnen.');
     }else {
      notes.push(estimate.travelConfirmed?'Anfahrt bis 15 km ab Rorschach inklusive.':zone==='zuerich-stadt'?'Für dieses Paket bestätigen wir die Anfahrt in der Stadt Zürich persönlich.':zone==='outside15'?'Anfahrt über 15 km persönlich klären.':'Anfahrt noch klären.');
     }

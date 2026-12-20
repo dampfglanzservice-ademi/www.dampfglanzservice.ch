@@ -11,7 +11,7 @@ const zurichCityTerms = row => {
  if(row?.group==='polster'&&row.index>=10&&row.index<=14)return {travel:50,minimum:300};
  return null;
 };
-function quote({service,rowID,quantity=1,condition='unknown',zone='unknown',petHair=false,additionalRow='',stores=0}={}){
+function quote({service,rowID,quantity=1,condition='unknown',zone='unknown',distanceKm=null,petHair=false,additionalRow='',stores=0}={}){
  const r=row(rowID),fail=reason=>({available:false,reason,binding:false});
  if(!r||r.kind!=='package'||!data.services[service]?.includes(r.group))return fail('Paket und Umfang gemeinsam klären.');
  if(!Number.isInteger(quantity)||quantity<1||quantity>20)return fail('Menge persönlich klären.');
@@ -20,15 +20,17 @@ function quote({service,rowID,quantity=1,condition='unknown',zone='unknown',petH
  if(stores&&r.group!=='fenster')return fail('Storen sind nur als Zusatz zum Fenstertermin kalkuliert.');
  if(petHair&&!['auto','polster'].includes(r.group))return fail('Für diesen Zusatz gibt es hier keinen kalkulierten Fixpreis.');
  const zurich=zone==='zuerich-stadt'?zurichCityTerms(r):null;
+ const garage=['auto','autositze'].includes(r.group);
+ const distanceTravel=zone==='bis30'&&!garage&&r.group!=='teppich'&&Number.isFinite(distanceKm)&&distanceKm>15&&distanceKm<=30?Math.round((distanceKm-15)*200)/100:null;
  let subtotal=r.grossCHF*quantity,additions=[];
  if(additionalRow){const extra=row(additionalRow);if(!extra||!([21,22].includes(extra.index)||zurich&&extra.index===16)||r.index<10||r.index>14||quantity!==1)return fail('Dieser Zusatz ist nur zu einem passenden Sofaauftrag verfügbar.');subtotal+=extra.grossCHF;additions.push(extra.label);}
  if(petHair){const amount=r.group==='auto'?50:50*quantity*r.objectCount;subtotal+=amount;additions.push('Tierhaare: CHF '+amount);}
  if(stores){subtotal+=stores*30;additions.push(stores+' Storen zusätzlich zum Fenstertermin');}
- const minimum=zurich?.minimum||minimumOrder(r), travelCost=zurich?.travel||0;
+ const minimum=zurich?.minimum||minimumOrder(r), travelCost=zurich?.travel??distanceTravel??0;
  const beforeMinimum=subtotal+travelCost, minApplied=beforeMinimum<minimum,total=Math.max(beforeMinimum,minimum);
  if(zurich)additions.push('Anfahrt Stadt Zürich: CHF '+travelCost);
- const garage=['auto','autositze'].includes(r.group);
- const eligibleZone=garage?['self','pickup15'].includes(zone):zone==='within15'||Boolean(zurich);
+ if(distanceTravel!==null)additions.push('Anfahrt ab Rorschach: CHF '+travelCost);
+ const eligibleZone=garage?['self','pickup15'].includes(zone):zone==='within15'||Boolean(zurich)||distanceTravel!==null;
  const notes=[];if(condition!=='normal')notes.push('Material, Zustand und Umfang persönlich bestätigen.');
  if(!eligibleZone)notes.push(garage?'Übergabe oder Abholung ausserhalb 15 km noch klären; Gesamtpreis persönlich bestätigen.':'Anfahrt ausserhalb 15 km oder noch unbekannt: Gesamtpreis persönlich bestätigen.');
  if(r.group==='teppich')notes.push('Nur gebündelte Abholung/Rücklieferung bis 15 km nach Material- und Terminbestätigung. Ausführung noch nicht zugesagt.');

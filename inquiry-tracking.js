@@ -51,6 +51,7 @@
    add('Zustand',selected('Zustand'));
    add('Bezug der Autositze',selected('Autositzbezug'));
    add('Anfahrt oder Übergabe',chosen('fixed-zone'));
+   add('Fahrstrecke ab Rorschach',text('Fahrstrecke_km')?text('Fahrstrecke_km')+' km einfach':'');
    add('Zusätze',value('quote-price-extras'));
    if(service==='endreinigung-abnahmegarantie'){
     add('Storen',text('Endreinigung_Storen'));
