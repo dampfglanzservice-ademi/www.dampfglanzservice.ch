@@ -46,6 +46,7 @@
    for(const name of ['Name','Telefon','email','Ort'])add(name,text(name));
    add('Gewünschter Umfang',text('Auftragsumfang'));
    add('Zustand',selected('Zustand'));
+   add('Bezug der Autositze',selected('Autositzbezug'));
    add('Anfahrt oder Übergabe',chosen('fixed-zone'));
    add('Zusätze',value('quote-price-extras'));
    if(service==='endreinigung-abnahmegarantie'){

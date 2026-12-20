@@ -155,7 +155,7 @@
    return;
   }
   const prices=window.DGSFixedPrice,estimate=fixedEstimate(),row=prices.row(pack.value),zone=$('fixed-zone')?.value;
-  const auto=service.value==='auto',rug=service.value==='teppichreinigung';
+  const auto=['auto','autopolsterreinigung'].includes(service.value),rug=service.value==='teppichreinigung';
   const extraRequest=Boolean($('combine-services').value.trim()||form.querySelector('[name="Guenstigere_Alternative"]:checked')||(!$('budget').disabled&&$('budget').value));
   const endReduced=service.value==='endreinigung-abnahmegarantie'&&selectedEndScope().reduced;
   const complete=estimate.available&&estimate.total!==null&&!rug&&!extraRequest&&!endReduced;
@@ -169,6 +169,7 @@
    if(estimate.additional.length)notes.push('Gewählte Zusätze eingerechnet.');
    if(!estimate.scopeConfirmed)notes.push('Zustand und Umfang noch klären.');
    if(service.value==='moebelreinigung')notes.push('Für die ausgewählten Textilpolster.');
+   if(service.value==='autopolsterreinigung')notes.push('CHF 40 pro Sitz für Textiltiefenreinigung oder Lederpflege.');
    if(rug){
     notes.push('Material und Abholtermin noch bestätigen.');
     notes.push(estimate.travelConfirmed?'Gebündelte Abholung und Rückgabe bis 15 km ab Rorschach.':zone==='outside15'?'Abholung ausserhalb von 15 km persönlich klären.':'Abholung und Rückgabe noch klären.');
@@ -185,6 +186,8 @@
   if(extraRequest)notes.push('Weitere Wünsche werden separat geprüft.');
   if(complete)notes.push('Gilt für den gewählten Normalumfang. Senden Sie dieses Angebot zur Bestätigung von Preis, Umfang und Termin.');
   else if(estimate.available)notes.push('Gesamtpreis folgt mit der Offerte.');
+  $('seat-material-field').hidden=service.value!=='autopolsterreinigung';
+  $('seat-material').disabled=service.value!=='autopolsterreinigung';
 
   const setText=(id,value)=>{const element=$(id);if(element.textContent!==value)element.textContent=value;};
   const amountElement=$('quote-price-amount');
@@ -213,10 +216,10 @@
  function summary(){const detail=window.DGSQuoteWizard?.scope()||((fallbackScope&&!fallbackScope.input.disabled)?fallbackScope.input.value.trim():'');return requestSummary({serviceLabel:label(),scope:selectedScope()+(detail?' Auswahl: '+detail:''),orientation:[$('quote-price-status').value,$('quote-online-price').value,$('quote-price-note').textContent].filter(Boolean).join('\n'),place:place.value.trim()});}
  function renderPrice(){const F=window.DGSFixedPrice;F.render(document.getElementById('price-orientation'),service.value,false);$('price-orientation-note').textContent=['polsterreinigung','endreinigung-abnahmegarantie'].includes(service.value)?'Paketpreise bei normalem Zustand. Gesamtpreis mit vereinbarter Anfahrt vor Auftrag.':'';$('price-options').hidden=false;$('package-field').hidden=F.options(service.value).length===0;$('cleaning-tier-field').hidden=true;$('auto-handover-field').hidden=true;$('price-scope').textContent='Vereinbarter Umfang zum Fixpreis. Extras nur nach Absprache.';$('price-travel').textContent=service.value==='auto'||service.value==='autopolsterreinigung'?'Stationäre Reinigung im Silberturm in St. Gallen. Abholung und Rückgabe bis 15 km nach Vereinbarung kostenlos; weitere Strecken persönlich klären.':'Anfahrt bis 15 km ab Rorschach inklusive; darüber auf Anfrage.';window.DGSFixedPreviewForm?.sync(service.value);}
  function update(){
-  syncRequiredScope();syncContact();validateDates();syncPhotoRequirement();syncServiceEntry();const auto=service.value==='auto',withScope=['auto','polsterreinigung','endreinigung-abnahmegarantie'].includes(service.value);
+  syncRequiredScope();syncContact();validateDates();syncPhotoRequirement();syncServiceEntry();const auto=['auto','autopolsterreinigung'].includes(service.value),withScope=['auto','polsterreinigung','endreinigung-abnahmegarantie'].includes(service.value);
   if(auto)handover.value=autoHandover($('fixed-zone')?.value).value;
   setName(pack,'Paket',Object.hasOwn(catalog,service.value)&&pack.value!=='custom');setName(tier,'Autoreinigung_Umfang',auto&&['basis','intensiv'].includes(tier.value));setName(condition,'Zustand',['normal','special','unknown'].includes(condition.value));setName(handover,'Auto_Uebergabe',auto&&handover.value!=='discuss');
-  $('quote-location').value=auto?'rorschach':'unknown';
+  $('quote-location').value=auto?'silberturm':'unknown';
   const limit=Boolean(form.querySelector('[data-budget-mode="limit"]:checked'));budget.disabled=!limit;$('budget-field').hidden=!limit;
   const parts=Object.hasOwn(catalog,service.value)?[label()]:[];if(pack.value!=='custom'&&pack.selectedOptions.length)parts.push(pack.selectedOptions[0].dataset.scopeLabel||pack.selectedOptions[0].text);if(auto&&tier.value)parts.push(tier.selectedOptions[0].text);
   const vehicleService = ['auto','autopolsterreinigung'].includes(service.value);

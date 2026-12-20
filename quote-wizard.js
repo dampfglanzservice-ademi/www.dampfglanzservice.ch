@@ -319,7 +319,7 @@ offerTitle.hidden = !priceCopy || (stage === last && !singlePageInquiry);
 const hasPackages = Boolean(s && window.DGSFixedPrice.options(s.id).length);
 guideBenefit.textContent = stage === 0 ? 'Wählen Sie die gewünschte Reinigung.' : priceCopy?.brief || priceCopy?.intro || (hasPackages ? 'Wählen Sie ein Paket oder beschreiben Sie den gewünschten Umfang.' : 'Beschreiben Sie kurz, was und wie viel wir reinigen sollen. Ungefähre Angaben genügen.');
 priceSummary.textContent = priceCopy?.summary || 'Reinigungsumfang angeben';
-priceContinue.textContent = priceCopy ? 'Weiter zur Preisübersicht' : 'Weiter zu Kontakt und Übersicht';
+priceContinue.textContent = 'Weiter zu den Kontaktdaten';
 guideBenefit.hidden=!!s&&stage===last&&stage>0&&!singlePageInquiry;panel.hidden=!s||stage===0||(stage!==contactStage&&stage!==last);packagePart.hidden=!s||stage===0||stage!==contactStage;overviewPart.hidden=!s||stage===0||stage!==last;sendSlot.hidden=stage!==last||stage===0;let body='';
 const regionField = form.elements.namedItem('DGS_Anfrageregion');
 const regionName = regionField?.value;
@@ -329,7 +329,18 @@ if(stage===0){body='<h2 id="stage-heading" tabindex="-1">Was soll wieder sauber 
 else if(stage<=s.groups.length){const g=s.groups[stage-1];body='<p class="service-label">'+esc(s.label)+'</p><h2 id="stage-heading" tabindex="-1">'+esc(g.title)+'</h2><p class="note">'+esc(s.note)+'</p>'+g.questions.filter(q=>M.questionVisible(s,q,model.answers[s.id]||{})).map(questionMarkup).join('');}
 else if(stage===last){body='';}
 if(stage===last){try{window.DGSMeasurement?.step('quote','contact',new URLSearchParams(location.search).get('dgs_test')==='1');}catch{}}app.hidden=!!s&&stage>0&&(stage===contactStage||stage===last);app.innerHTML=body+'<p id="auto-status" class="hint" role="status" aria-live="polite"></p><p class="error" id="error" role="alert"></p>'+(stage&&stage!==contactStage?'<nav class="nav" aria-label="Formularschritte">'+(stage<=s.groups.length?'<button type="button" class="secondary" id="direct-contact">Details später klären · direkt zum Kontakt</button>':'')+'<button type="button" class="secondary" id="back">Zurück</button>'+(stage<last?'<button type="button" class="primary" id="next">Weiter</button>':'')+'</nav>':'');
-syncFields();syncGuidedVehicle();syncPriceScope();overviewBack.hidden=singlePageInquiry;if(singlePageInquiry){packagePart.hidden=false;overviewPart.hidden=false;contactNav.hidden=true;}if(stage===0)updateServiceResults();if(s&&stage>0&&stage===last){overviewPart.append(sendSlot);send.disabled=false;}
+syncFields();syncGuidedVehicle();syncPriceScope();
+const priceCard=document.getElementById('fixed-selection-summary');
+const zone=document.getElementById('fixed-zone')?.closest('.field');
+if(stage===contactStage&&!singlePageInquiry&&!priceBlock.hidden){
+ if(zone){contactNav.before(zone);zone.hidden=!hasPackages;}
+ contactNav.before(priceCard);
+}else{
+ const contactHeading=overviewPart.querySelector('h3');
+ if(zone){contactHeading.before(zone);zone.hidden=!hasPackages;}
+ contactHeading.before(priceCard);
+}
+overviewBack.hidden=singlePageInquiry;if(singlePageInquiry){packagePart.hidden=false;overviewPart.hidden=false;contactNav.hidden=true;}if(stage===0)updateServiceResults();if(s&&stage>0&&stage===last){overviewPart.append(sendSlot);send.disabled=false;}
 if(focus){const heading=singlePageInquiry?packagePart:stage===last?overviewPart:stage===contactStage?packagePart:document.getElementById('stage-heading');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});heading.scrollIntoView({block:'start',behavior:'instant'});}}
 }
 function tile(s){return `<button type="button" class="tile" data-service="${s.id}" aria-pressed="${model.service===s.id}"><strong>${esc(s.label)}</strong><small>${s.id==='auto'||s.id==='autopolsterreinigung'?'Stationär im Silberturm St. Gallen':s.id==='bueroreinigung'?'Auch Treppenhaus und Unterhaltsreinigung':s.id==='other'?'Kombireinigung und weitere Wünsche':'Vor Ort nach Vereinbarung'}</small></button>`;}
@@ -358,11 +369,8 @@ if(initial&&M.services.some(s=>s.id===initial)){
  const officeDetails = ['treppenhausreinigung', 'unterhaltsreinigung'];
  const officeDetail = officeDetails.includes(detail) ? detail : '';
  chooseService(initial, requestedServiceLabel(initial, officeDetail));
- const requestedPrice=params.get('preis');
- const packages=window.DGSFixedPrice.options(initial);
- const hasSelectedPackage=packages.some(item=>item.id===requestedPrice);
  directContact=true;
- stage=service().groups.length+(hasSelectedPackage?2:1);
+ stage=service().groups.length+1;
 }
 render(false);
 })();
