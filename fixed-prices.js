@@ -10,7 +10,8 @@ const longDistanceTerms = row => {
  if(!row||['auto','autositze','teppich'].includes(row.group))return null;
  return row.group==='end'?{travel:100,minimum:0}:{travel:50,minimum:300};
 };
-function quote({service,rowID,quantity=1,condition='unknown',zone='unknown',distanceKm=null,petHair=false,additionalRow='',stores=0}={}){
+const endDeductions=Object.freeze({stores:60,cellar:40});
+function quote({service,rowID,quantity=1,condition='unknown',zone='unknown',distanceKm=null,petHair=false,additionalRow='',stores=0,endStores=true,endCellar=true}={}){
  const r=row(rowID),fail=reason=>({available:false,reason,binding:false});
  if(!r||r.kind!=='package'||!data.services[service]?.includes(r.group))return fail('Paket und Umfang gemeinsam klären.');
  if(!Number.isInteger(quantity)||quantity<1||quantity>20)return fail('Menge persönlich klären.');
@@ -26,6 +27,10 @@ function quote({service,rowID,quantity=1,condition='unknown',zone='unknown',dist
  if(additionalRow){const extra=row(additionalRow);if(!extra||!([21,22].includes(extra.index)||longTerms&&extra.index===16)||r.index<10||r.index>14||quantity!==1)return fail('Dieser Zusatz ist nur zu einem passenden Sofaauftrag verfügbar.');subtotal+=extra.grossCHF;additions.push(extra.label);}
  if(petHair){const amount=r.group==='auto'?50:50*quantity*r.objectCount;subtotal+=amount;additions.push('Tierhaare: CHF '+amount);}
  if(stores){subtotal+=stores*30;additions.push(stores+' Storen zusätzlich zum Fenstertermin');}
+ if(r.group==='end'){
+  if(!endStores){subtotal-=endDeductions.stores;additions.push('Ohne Storen: −CHF '+endDeductions.stores);}
+  if(!endCellar){subtotal-=endDeductions.cellar;additions.push('Ohne Keller: −CHF '+endDeductions.cellar);}
+ }
  const minimum=longTerms?.minimum||minimumOrder(r), travelCost=longTerms?.travel??nearbyTravel??0;
  const beforeMinimum=subtotal+travelCost, minApplied=beforeMinimum<minimum,total=Math.max(beforeMinimum,minimum);
  if(longTerms)additions.push('Anfahrtpauschale: CHF '+travelCost);

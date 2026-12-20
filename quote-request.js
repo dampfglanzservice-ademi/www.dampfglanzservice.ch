@@ -2,6 +2,32 @@
  'use strict';
  const regionNames={"reinigungsfirma-st-gallen":"St. Gallen","reinigungsfirma-thurgau":"Thurgau","reinigungsfirma-zuerich":"Zürich","reinigungsfirma-goldach":"Goldach","reinigungsfirma-rorschacherberg":"Rorschacherberg","reinigungsfirma-arbon":"Arbon","reinigungsfirma-steinach":"Steinach","reinigungsfirma-horn":"Horn","reinigungsfirma-thal":"Thal","reinigungsfirma-staad":"Staad","reinigungsfirma-rheineck":"Rheineck","reinigungsfirma-st-margrethen":"St. Margrethen","reinigung-appenzell-ausserrhoden":"Appenzell Ausserrhoden","reinigung-appenzell-innerrhoden":"Appenzell Innerrhoden","reinigung-rheintal":"Rheintal","reinigung-toggenburg":"Toggenburg","reinigung-werdenberg-sarganserland":"Werdenberg & Sarganserland","reinigung-glarus":"Glarus","reinigung-graubuenden":"Graubünden","reinigung-schaffhausen":"Schaffhausen"};
  const cityRegions=['reinigungsfirma-goldach','reinigungsfirma-rorschacherberg','reinigungsfirma-arbon','reinigungsfirma-steinach','reinigungsfirma-horn','reinigungsfirma-thal','reinigungsfirma-staad','reinigungsfirma-rheineck','reinigungsfirma-st-margrethen'];
+ // Reference road distances from Rorschach to locality centres, not to street addresses.
+ // Sources: waysur.com/de/routen/rorschach, entfernungen.ch and Rome2Rio road itineraries.
+ const localRoutes=[
+  [0,'9400','Rorschach'],[3,'9404','Rorschacherberg'],[3,'9403','Goldach|Goldach SG'],
+  [4,'9408','Untereggen'],[4,'9327','Tübach'],[3.3,'9326','Horn|Horn TG'],[4,'9422','Staad|Staad SG'],[7,'9323','Steinach|Steinach SG'],
+  [7,'9402','Mörschwil'],[7,'9425','Thal|Thal SG'],[7.2,'9320','Arbon'],[8.2,'9424','Rheineck'],
+  [9,'9325','Roggwil TG'],[9,'9426','Lutzenberg'],[10,'9410','Heiden'],
+  [11,'9427','Wolfhalden'],[11,'9428','Walzenhausen'],[12,'9300','Wittenbach'],
+  [12,'9034','Eggersriet'],[13,'9413','Oberegg'],[13,'9322','Egnach'],
+  [13.2,'9430','St. Margrethen|Sankt Margrethen'],[14,'9038','Rehetobel'],
+  [14,'9000','St. Gallen|Sankt Gallen'],[15,'8599','Salmsach'],[16,'9411','Reute AR'],
+  [16,'9312','Häggenschwil'],[16.4,'8590','Romanshorn'],[18.8,'8580','Amriswil'],
+  [20.5,'9053','Teufen|Teufen AR'],[21.4,'9450','Altstätten|Altstätten SG'],
+  [22.2,'9100','Herisau'],[22.9,'9200','Gossau SG'],[22.9,'9200','Gossau',true],[30.3,'9050','Appenzell'],[51.7,'9470','Buchs SG'],
+  [52.1,'8500','Frauenfeld'],[70,'7320','Sargans'],[70.5,'8400 8404 8405 8406 8408 8409','Winterthur'],
+  [92.3,'8200','Schaffhausen'],[96.8,'8001 8002 8003 8004 8005 8006 8008 8032 8037 8038 8041 8044 8045 8046 8047 8048 8049 8050 8051 8052 8053 8055 8057 8064','Zürich|Zürich Stadt']
+ ];
+ const placeKey=value=>value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\./g,'').replace(/\s+/g,' ').trim();
+ function localityDistance(raw){
+  const match=placeKey(raw).match(/^(?:(\d{4})(?:\s+|$))?(.*)$/);
+  const [,postal,name]=match;
+  const matchCity=localRoutes.find(([,codes,names,postalRequired])=>
+   (!postal? !postalRequired:codes.split(' ').includes(postal))&&(!name||names.split('|').some(alias=>placeKey(alias)===name))&&(postal||name)
+  );
+  return matchCity?.[0]??null;
+ }
  function classifyContact(raw){
   const value=String(raw||'').trim();
   if(value.includes('@'))return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)&&value.length<=160?{email:value,phone:''}:null;
@@ -46,7 +72,7 @@
   body.append(heading,message);status.replaceChildren(mark,body);status.setAttribute('aria-labelledby',heading.id);
   status.focus({preventScroll:true});status.scrollIntoView({block:'center',behavior:'instant'});
  }
- if(typeof module==='object'&&module.exports)module.exports={endScopeSelection,classifyContact,contextFromQuery,photoError,requestSummary,autoHandover,submissionLocked,renderSubmissionUI};
+ if(typeof module==='object'&&module.exports)module.exports={localityDistance,endScopeSelection,classifyContact,contextFromQuery,photoError,requestSummary,autoHandover,submissionLocked,renderSubmissionUI};
  if(typeof document==='undefined')return;
  const form=document.getElementById('quote-form');
  if(!form||form.dataset.shortRequest!=='true'||!window.DGSPrice)return;
@@ -115,6 +141,34 @@
   }
   return valid;
  }
+ let travelSelection=null;
+ function syncPlaceTravel(){
+  const message=$('place-distance-note'),zone=$('fixed-zone'),distance=$('fixed-distance');
+  if(!zone||['auto','autopolsterreinigung'].includes(service.value)||!window.DGSFixedPrice.options(service.value).length){
+   message.hidden=true;
+   travelSelection=null;
+   return;
+  }
+  const key=placeKey(place.value),km=key?localityDistance(place.value):null;
+  const nextZone=km===null?'unknown':km<=15?'within15':distance?'fahrstrecke':'outside15';
+  const nextDistance=nextZone==='fahrstrecke'?String(km):'';
+  if(travelSelection?.key!==key||travelSelection?.zone!==zone){
+   if(km!==null||travelSelection?.zone===zone){
+    zone.value=nextZone;
+    if(distance)distance.value=nextDistance;
+   }
+   travelSelection={key,zone};
+  }
+  message.hidden=!key;
+  let detail='';
+  if(km!==null&&zone.value===nextZone&&(nextZone!=='fahrstrecke'||distance.value===nextDistance)){
+   detail='Ab Rorschach bis Ortsmitte: ca. '+new Intl.NumberFormat('de-CH').format(km)+' km. Bei abweichender Strecke bitte die Anfahrt anpassen.';
+  }else if(km===null&&zone.value==='unknown'){
+   detail='Für diesen Ort bitte unten die Anfahrt auswählen.';
+  }
+  if(message.textContent!==detail)message.textContent=detail;
+  message.hidden=!detail;
+ }
  function syncRequiredScope(){
   const end=service.value==='endreinigung-abnahmegarantie';
   condition.options[1].textContent=end?'Wohnung leer, normal verschmutzt':'Normale Alltagsspuren';
@@ -150,8 +204,8 @@
   }
   $('selected-package-scope').textContent=scope;
  }
- function fixedEstimate(){return window.DGSFixedPrice.quote({service:service.value,rowID:pack.value,quantity:Number($('fixed-quantity')?.value||1),condition:condition.value||'unknown',zone:$('fixed-zone')?.value||'unknown',distanceKm:$('fixed-distance')?.valueAsNumber,petHair:$('fixed-pets')?.checked||false,additionalRow:$('fixed-headboard')?.value||'',stores:Number($('fixed-stores')?.value||0)});}
- function orientation(){if(service.value==='endreinigung-abnahmegarantie'&&selectedEndScope().reduced)return 'Preisübersicht\nStoren oder Keller abgewählt: angepasster Gesamtpreis folgt mit der persönlichen Offerte.';const e=fixedEstimate(),r=window.DGSFixedPrice.row(pack.value);if(!e.available)return 'Preisübersicht\nGesamtpreis nach persönlicher Bestätigung.'+(service.value==='auto'?'\n'+autoHandover($('fixed-zone')?.value).label:'');const unit=r.unit==='je Termin'?' pro Reinigung':'';const lines=['Ihre Übersicht',r.label+(e.quantity>1?' · '+e.quantity+' Pakete':''),...e.additional];if(e.minimumApplied)lines.push('Mindestauftragswert: CHF '+e.minimum);if(e.total!==null&&service.value!=='teppichreinigung')lines.push('Gesamtpreis: CHF '+e.total+unit+' inkl. MwSt.');else {lines.push('Paket und Zusätze: CHF '+e.min+unit+' inkl. MwSt.');lines.push('Gesamtpreis nach persönlicher Bestätigung.');}if(service.value==='auto')lines.push(autoHandover($('fixed-zone')?.value).label);else if(service.value==='matratzenreinigung')lines.push('Eine Liegefläche und zugängliche Seiten.');else if(service.value==='teppichreinigung')lines.push('Material und Abholtermin noch bestätigen.');else if(!e.travelConfirmed)lines.push('Anfahrt noch klären.');return lines.join('\n');}
+ function fixedEstimate(){return window.DGSFixedPrice.quote({service:service.value,rowID:pack.value,quantity:Number($('fixed-quantity')?.value||1),condition:condition.value||'unknown',zone:$('fixed-zone')?.value||'unknown',distanceKm:$('fixed-distance')?.valueAsNumber,petHair:$('fixed-pets')?.checked||false,additionalRow:$('fixed-headboard')?.value||'',stores:Number($('fixed-stores')?.value||0),endStores:$('fixed-end-stores')?.checked!==false,endCellar:$('fixed-end-cellar')?.checked!==false});}
+ function orientation(){const e=fixedEstimate(),r=window.DGSFixedPrice.row(pack.value);if(!e.available)return 'Preisübersicht\nGesamtpreis nach persönlicher Bestätigung.'+(service.value==='auto'?'\n'+autoHandover($('fixed-zone')?.value).label:'');const unit=r.unit==='je Termin'?' pro Reinigung':'';const lines=['Ihre Übersicht',r.label+(e.quantity>1?' · '+e.quantity+' Pakete':''),...e.additional];if(e.minimumApplied)lines.push('Mindestauftragswert: CHF '+e.minimum);if(e.total!==null&&service.value!=='teppichreinigung')lines.push('Gesamtpreis: CHF '+e.total+unit+' inkl. MwSt.');else {lines.push('Paket und Zusätze: CHF '+e.min+unit+' inkl. MwSt.');lines.push('Gesamtpreis nach persönlicher Bestätigung.');}if(service.value==='auto')lines.push(autoHandover($('fixed-zone')?.value).label);else if(service.value==='matratzenreinigung')lines.push('Eine Liegefläche und zugängliche Seiten.');else if(service.value==='teppichreinigung')lines.push('Material und Abholtermin noch bestätigen.');else if(!e.travelConfirmed)lines.push('Anfahrt noch klären.');return lines.join('\n');}
  function renderOverview(){
   if(!$('quote-price-label')){
    $('fixed-selection-summary').replaceChildren(...orientation().split('\n').flatMap((line,i)=>{const n=document.createElement(line==='Ihre Übersicht'||line.startsWith('Gesamtpreis:')?'strong':'span');n.textContent=line;return i?[document.createElement('br'),n]:[n];}));
@@ -160,16 +214,13 @@
   const prices=window.DGSFixedPrice,estimate=fixedEstimate(),row=prices.row(pack.value),zone=$('fixed-zone')?.value;
   const auto=['auto','autopolsterreinigung'].includes(service.value),rug=service.value==='teppichreinigung';
   const extraRequest=Boolean($('combine-services').value.trim()||form.querySelector('[name="Guenstigere_Alternative"]:checked')||(!$('budget').disabled&&$('budget').value));
-  const endReduced=service.value==='endreinigung-abnahmegarantie'&&selectedEndScope().reduced;
-  const complete=estimate.available&&estimate.total!==null&&!extraRequest&&!endReduced;
-  const amount=estimate.available&&!endReduced?(complete?estimate.total:estimate.min):null;
+  const complete=estimate.available&&estimate.total!==null&&!extraRequest;
+  const amount=estimate.available?(complete?estimate.total:estimate.min):null;
   const notes=[];
-  if(endReduced)notes.push('Storen oder Keller abgewählt. Wir bestätigen den angepassten Gesamtpreis vor Auftrag.');
   if(estimate.available){
    const unit=row.unit==='je Termin'?'Pro Reinigung, inkl. MwSt.':'Inkl. MwSt.';
    notes.push(unit);
    if(estimate.minimumApplied)notes.push('Mindestauftragswert CHF '+estimate.minimum+' inklusive Anfahrt berücksichtigt.');
-   if(estimate.additional.length)notes.push('Gewählte Zusätze eingerechnet.');
    if(!estimate.scopeConfirmed)notes.push('Zustand und Umfang noch klären.');
    if(service.value==='moebelreinigung')notes.push('Für die ausgewählten Textilpolster.');
    if(service.value==='autopolsterreinigung')notes.push('CHF 40 pro Sitz für Textiltiefenreinigung oder Lederpflege.');
@@ -227,10 +278,10 @@
   setText('quote-price-extras',extras.join(' · '));
   setText('quote-price-scope',row?$('selected-package-scope').textContent:'');
  }
- function summary(){const detail=window.DGSQuoteWizard?.scope()||((fallbackScope&&!fallbackScope.input.disabled)?fallbackScope.input.value.trim():'');return requestSummary({serviceLabel:label(),scope:selectedScope()+(detail?' Auswahl: '+detail:''),orientation:[$('quote-price-status').value,$('quote-online-price').value,$('quote-price-note').textContent].filter(Boolean).join('\n'),place:place.value.trim()});}
+ function summary(){const detail=window.DGSQuoteWizard?.scope()||((fallbackScope&&!fallbackScope.input.disabled)?fallbackScope.input.value.trim():'');return requestSummary({serviceLabel:label(),scope:selectedScope()+(detail?' Auswahl: '+detail:''),orientation:[$('quote-price-status').value,$('quote-online-price').value,$('quote-price-extras').textContent,$('quote-price-note').textContent].filter(Boolean).join('\n'),place:place.value.trim()});}
  function renderPrice(){const F=window.DGSFixedPrice;F.render(document.getElementById('price-orientation'),service.value,false);$('price-orientation-note').textContent=['polsterreinigung','endreinigung-abnahmegarantie'].includes(service.value)?'Paketpreise bei normalem Zustand. Gesamtpreis mit vereinbarter Anfahrt vor Auftrag.':'';$('price-options').hidden=false;$('package-field').hidden=F.options(service.value).length===0;$('cleaning-tier-field').hidden=true;$('auto-handover-field').hidden=true;$('price-scope').textContent='Vereinbarter Umfang zum Fixpreis. Extras nur nach Absprache.';$('price-travel').textContent=service.value==='auto'||service.value==='autopolsterreinigung'?'Stationäre Reinigung im Silberturm in St. Gallen. Abholung und Rückgabe bis 15 km nach Vereinbarung kostenlos; weitere Strecken persönlich klären.':'Anfahrt bis 15 km ab Rorschach inklusive. Für mobile Standardpakete sehen Sie weitere Fahrkosten direkt im Gesamtpreis.';window.DGSFixedPreviewForm?.sync(service.value);}
  function update(){
-  syncRequiredScope();syncContact();validateDates();syncPhotoRequirement();syncServiceEntry();const auto=['auto','autopolsterreinigung'].includes(service.value),withScope=['auto','polsterreinigung','endreinigung-abnahmegarantie'].includes(service.value);
+  syncPlaceTravel();syncRequiredScope();syncContact();validateDates();syncPhotoRequirement();syncServiceEntry();const auto=['auto','autopolsterreinigung'].includes(service.value),withScope=['auto','polsterreinigung','endreinigung-abnahmegarantie'].includes(service.value);
   if(auto)handover.value=autoHandover($('fixed-zone')?.value).value;
   setName(pack,'Paket',Object.hasOwn(catalog,service.value)&&pack.value!=='custom');setName(tier,'Autoreinigung_Umfang',auto&&['basis','intensiv'].includes(tier.value));setName(condition,'Zustand',['normal','special','unknown'].includes(condition.value));setName(handover,'Auto_Uebergabe',auto&&handover.value!=='discuss');
   $('quote-location').value=auto?'silberturm':'unknown';
@@ -262,7 +313,7 @@
     : 'Bitte ergänzen oder korrigieren Sie bei Bedarf den genauen Einsatzort.');
   renderPrice();
   const zone=$('fixed-zone');
-  if(ctx.zurichCity&&value===ctx.service&&!form.dataset.initialZurich&&zone?.querySelector('option[value="zuerich-stadt"]')){zone.value='zuerich-stadt';form.dataset.initialZurich='true';}
+  if(ctx.zurichCity&&value===ctx.service&&!form.dataset.initialZurich&&zone?.querySelector('option[value="zuerich-stadt"]')){if(!place.value)place.value='Zürich';form.dataset.initialZurich='true';}
   update();if(!form.dataset.choiceWizard)reportContact();if(focus&&!form.dataset.choiceWizard){place.focus({preventScroll:true});panel.scrollIntoView({block:'start',behavior:'auto'});}
  }
  form.querySelectorAll('[data-service]').forEach(button=>button.addEventListener('click',()=>showService(button.dataset.service)));

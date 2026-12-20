@@ -461,13 +461,18 @@ syncFields();syncAutoPackages();syncPriceScope();
 form.dispatchEvent(new Event('input',{bubbles:true}));
 const priceCard=document.getElementById('fixed-selection-summary');
 const zone=document.getElementById('fixed-zone')?.closest('.field');
+const placeField=customerPlaceInput.closest('.field');
+const showPlaceWithTravel=hasPackages&&!['auto','autopolsterreinigung'].includes(s?.id);
 if(stage===contactStage&&!singlePageInquiry&&!priceBlock.hidden){
  if(zone){contactNav.before(zone);zone.hidden=!hasPackages;}
  contactNav.before(priceCard);
+ if(showPlaceWithTravel&&zone)zone.before(placeField);
 }else{
  const contactHeading=overviewPart.querySelector('h3');
  if(zone){contactHeading.before(zone);zone.hidden=!hasPackages;}
  contactHeading.before(priceCard);
+ if(showPlaceWithTravel&&zone)zone.before(placeField);
+ else contactHeading.after(placeField);
 }
 overviewBack.hidden=singlePageInquiry;if(singlePageInquiry){packagePart.hidden=false;overviewPart.hidden=false;contactNav.hidden=true;}if(stage===0)updateServiceResults();if(s&&stage>0&&stage===last){overviewPart.append(sendSlot);send.disabled=false;}
 if(focus){const heading=singlePageInquiry?packagePart:stage===last?overviewPart:stage===contactStage?packagePart:document.getElementById('stage-heading');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});heading.scrollIntoView({block:'start',behavior:'instant'});}}
