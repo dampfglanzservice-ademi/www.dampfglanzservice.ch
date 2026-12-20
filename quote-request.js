@@ -121,7 +121,7 @@
   condition.options[2].textContent=end?'Wohnung bewohnt oder stark verschmutzt':'Sonderfall / starke Spuren';
   $('handover-date').disabled=!end;
   const distance=$('fixed-distance');
-  if(distance){const active=$('fixed-zone').value==='bis30';distance.disabled=!active;distance.required=active;$('fixed-distance-field').hidden=!active;}
+  if(distance){const active=$('fixed-zone').value==='fahrstrecke';distance.disabled=!active;distance.required=active;$('fixed-distance-field').hidden=!active;}
  }
  function validateDates(){
   for(const input of dates){input.setCustomValidity('');if(input.value&&input.value<today)input.setCustomValidity('Bitte einen zukünftigen Termin wählen.');else if(input.value&&dates.filter(other=>other.value===input.value).length>1)input.setCustomValidity('Bitte unterschiedliche Termine auswählen.');}
@@ -134,7 +134,7 @@
  }
  function selectedEndScope(){const choice=endScopeSelection($('fixed-end-stores')?.checked!==false,$('fixed-end-cellar')?.checked!==false);const stores=$('end-stores-value'),cellar=$('end-cellar-value');if(stores)stores.value=choice.stores?'Ja – mitreinigen':'Nein – ausdrücklich abgewählt';if(cellar)cellar.value=choice.cellar?'Ja – mitreinigen':'Nein – ausdrücklich abgewählt';return choice;}
  function selectedScope(){const r=window.DGSFixedPrice.row(pack.value),e=fixedEstimate();const scope=r?(r.group==='end'?selectedEndScope().scope:window.DGSFixedPrice.data.groups[r.group].scope)+' Ausgewähltes Paket: '+r.label+'. Menge gleicher Pakete: '+(e.quantity||1)+'. Zusätze: '+(e.additional||[]).join('; ')+'.':(service.value==='endreinigung-abnahmegarantie'?selectedEndScope().scope:'Gewünschte Reinigung und genauer Umfang werden persönlich geklärt; kein Paket angenommen.');return scope+(condition.value?' Zustand: '+condition.selectedOptions[0].textContent+'.':'')+($('fixed-zone')?.value&&$('fixed-zone').value!=='unknown'?' Anfahrt / Übergabe: '+$('fixed-zone').selectedOptions[0].textContent+'.':'');}
- function selectedInclusions(){const r=window.DGSFixedPrice.row(pack.value),box=$('selected-package-inclusions'),headboard=$('fixed-headboard');if(headboard){const eligible=r&&r.index>=10&&r.index<=14&&Number($('fixed-quantity')?.value||1)===1;headboard.closest('.field').hidden=!eligible;const stool=headboard.querySelector('option[value="fp-016"]');const citySofa=eligible&&$('fixed-zone')?.value==='zuerich-stadt';if(stool){stool.hidden=!citySofa;stool.disabled=!citySofa;}if(!eligible||headboard.value==='fp-016'&&!citySofa)headboard.value='';}if(!box)return;box.hidden=!r;if(!r)return;let scope=r.group==='end'?selectedEndScope().scope:window.DGSFixedPrice.data.groups[r.group].scope;if(r.group==='auto'){scope=['Innenraum saugen und zugängliche Oberflächen. Ohne Kofferraum und Innenscheiben.','Saugen und zugängliche Oberflächen, Kofferraum und Innenscheiben.','Intensiv-Reinigung, zusätzlich Textilsitze schamponieren und extrahieren oder Leder reinigen und pflegen (nach Materialprüfung).'][r.index%3];if(r.index>=6)scope+=' Bis sieben Sitze.';}
+ function selectedInclusions(){const r=window.DGSFixedPrice.row(pack.value),box=$('selected-package-inclusions'),headboard=$('fixed-headboard');if(headboard){const eligible=r&&r.index>=10&&r.index<=14&&Number($('fixed-quantity')?.value||1)===1;headboard.closest('.field').hidden=!eligible;const stool=headboard.querySelector('option[value="fp-016"]');const zone=$('fixed-zone')?.value;const citySofa=eligible&&(zone==='zuerich-stadt'||zone==='fahrstrecke'&&$('fixed-distance')?.valueAsNumber>30);if(stool){stool.hidden=!citySofa;stool.disabled=!citySofa;}if(!eligible||headboard.value==='fp-016'&&!citySofa)headboard.value='';}if(!box)return;box.hidden=!r;if(!r)return;let scope=r.group==='end'?selectedEndScope().scope:window.DGSFixedPrice.data.groups[r.group].scope;if(r.group==='auto'){scope=['Innenraum saugen und zugängliche Oberflächen. Ohne Kofferraum und Innenscheiben.','Saugen und zugängliche Oberflächen, Kofferraum und Innenscheiben.','Intensiv-Reinigung, zusätzlich Textilsitze schamponieren und extrahieren oder Leder reinigen und pflegen (nach Materialprüfung).'][r.index%3];if(r.index>=6)scope+=' Bis sieben Sitze.';}
   if(r.group==='polster'&&r.index>=15&&r.index<=20){
    const packageScopes={
     'fp-015':'Komplettreinigung eines Textilsessels.',
@@ -176,12 +176,12 @@
     notes.push('Für lose Synthetikteppiche. Eignung und Abholtermin bestätigen wir persönlich.');
     notes.push(estimate.travelConfirmed?'Gebündelte Abholung und Rückgabe bis 15 km ab Rorschach.':zone==='outside15'?'Abholung ausserhalb von 15 km persönlich klären.':'Abholung und Rückgabe noch klären.');
    }else if(!auto){
-    if(zone==='zuerich-stadt'&&estimate.travelConfirmed){
-     notes.push('Stadt Zürich: Anfahrt CHF '+estimate.travel+' im angezeigten Betrag enthalten.');
+    if(estimate.longDistanceRate){
+     notes.push('Anfahrtspauschale CHF '+estimate.travel+' im angezeigten Betrag enthalten.');
      if(row.group==='end')notes.push('Mit Abnahmegarantie und kostenloser Nachreinigung im beauftragten Umfang.');
      if(row.group==='polster'&&!estimate.minimumApplied)notes.push('Mindestauftragswert CHF 300 inklusive Anfahrt.');
-    }else if(zone==='bis30'){
-     notes.push(estimate.travelConfirmed?'Anfahrt CHF '+estimate.travel+' im Gesamtpreis enthalten. Die ersten 15 km pro Weg sind inklusive.':'Einfache Fahrstrecke ab Rorschach eingeben, damit wir die Anfahrt berechnen.');
+    }else if(zone==='fahrstrecke'){
+     notes.push(estimate.travelConfirmed?'Anfahrt CHF '+estimate.travel+' im Gesamtpreis enthalten. Die ersten 15 km pro Weg sind inklusive.':$('fixed-distance')?.valueAsNumber>30?'Für diese Leistung bestätigen wir die Anfahrt über 30 km persönlich.':'Einfache Fahrstrecke ab Rorschach eingeben, damit wir die Anfahrt berechnen.');
     }else {
      notes.push(estimate.travelConfirmed?'Anfahrt bis 15 km ab Rorschach inklusive.':zone==='zuerich-stadt'?'Für dieses Paket bestätigen wir die Anfahrt in der Stadt Zürich persönlich.':zone==='outside15'?'Anfahrt über 15 km persönlich klären.':'Anfahrt noch klären.');
     }
@@ -220,7 +220,7 @@
    if(row?.group==='fenster'&&stores&&storePrice!=null)return detail+': CHF '+stores*storePrice;
    return detail;
   });
-  if(zone==='zuerich-stadt'&&estimate.minimumApplied)extras.push('Differenz zum Mindestauftragswert: CHF '+estimate.minimumAdjustment);
+  if(estimate.longDistanceRate&&estimate.minimumApplied)extras.push('Differenz zum Mindestauftragswert: CHF '+estimate.minimumAdjustment);
   $('quote-price-extras').hidden=!extras.length;
   setText('quote-price-extras',extras.join(' · '));
   setText('quote-price-scope',row?$('selected-package-scope').textContent:'');
