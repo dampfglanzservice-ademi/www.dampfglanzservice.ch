@@ -299,7 +299,9 @@
 </section>
 <section class="section" aria-labelledby="preisbeispiele"><div class="container sq-width">
 <h2 id="preisbeispiele">Was kostet meine Reinigung?</h2>
-<p>Die folgenden Beträge sind Paketpreise inklusive MwSt. In der Onlineofferte sehen Sie bei Standardpaketen vor dem Absenden auch die berechnete Anfahrt und Ihre Zusätze. Die vollständige Offerte können Sie als PDF speichern und zur Bestätigung von Preis, Umfang und Termin senden.</p>
+<p>Bei Standardpaketen sehen Sie den Gesamtpreis inklusive berechneter Anfahrt und Ihrer Extras, bevor Sie anfragen. Passt der Preis, speichern Sie die Offerte als PDF oder senden sie zur Bestätigung von Preis, Umfang und Termin.</p>
+<p><strong>Beispiel Stadt Zürich</strong> Für ein Textilsofa mit zwei Sitzplätzen bei normalem Zustand zeigt die Onlineofferte insgesamt CHF 300. Im Gesamtpreis sind die Anfahrt und der Mindestauftragswert berücksichtigt.</p>
+<p class="fine-print">Die folgenden Beträge sind Paketpreise inklusive MwSt. Ihre Offerte berechnet den Gesamtpreis anhand Ihres Einsatzorts und der gewählten Extras.</p>
 <ul>
 <li><a class="text-link" href="/offerte/?leistung=polsterreinigung&amp;preis=fp-010">Textilsofa mit 2 Sitzplätzen, CHF 200</a> inklusive Rückseite und Kissen.</li>
 <li><a class="text-link" href="/offerte/?leistung=fensterreinigung&amp;preis=fp-057">Bis 6 Standard-Fensterflügel, CHF 260</a> innen und aussen mit Rahmen und Sims.</li>
@@ -1667,7 +1669,7 @@ serviceEntryDetail.hidden = !singlePageInquiry || !priceCopy?.detail;
 offerTitle.textContent = priceCopy?.title || '';
 offerTitle.hidden = !priceCopy || (stage === last && !singlePageInquiry);
 const hasPackages = Boolean(s && window.DGSFixedPrice.options(s.id).length);
-guideBenefit.textContent = stage === 0 ? 'Wählen Sie Ihre Reinigung und geben Sie den Einsatzort ein. Bei Standardpaketen sehen Sie den Gesamtpreis inklusive berechneter Anfahrt. Danach können Sie die Offerte zur Bestätigung senden.' : priceCopy?.brief || priceCopy?.intro || (hasPackages ? 'Wählen Sie ein Paket oder geben Sie die Grösse ein. Ihr Preis erscheint direkt darunter.' : 'Beschreiben Sie kurz, was und wie viel wir reinigen sollen. Ungefähre Angaben genügen.');
+guideBenefit.textContent = stage === 0 ? 'Was kostet Ihre Reinigung? Standardpaket wählen, Einsatzort eingeben und den Gesamtpreis inklusive berechneter Anfahrt ansehen. Passt der Preis, senden Sie die Offerte zur Bestätigung.' : priceCopy?.brief || priceCopy?.intro || (hasPackages ? 'Wählen Sie ein Paket oder geben Sie die Grösse ein. Ihr Preis erscheint direkt darunter.' : 'Beschreiben Sie kurz, was und wie viel wir reinigen sollen. Ungefähre Angaben genügen.');
 priceSummary.textContent = s?.id==='auto' ? 'Zustand und Extras' : priceCopy?.summary || 'Reinigungsumfang angeben';
 priceContinue.textContent = 'Weiter zu den Kontaktdaten';
 guideBenefit.hidden=!!s&&stage===last&&stage>0&&!singlePageInquiry;panel.hidden=!s||stage===0||(stage!==contactStage&&stage!==last);packagePart.hidden=!s||stage===0||stage!==contactStage;overviewPart.hidden=!s||stage===0||stage!==last;sendSlot.hidden=stage!==last||stage===0;let body='';
