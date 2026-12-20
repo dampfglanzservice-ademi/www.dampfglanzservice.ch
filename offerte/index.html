@@ -1280,6 +1280,7 @@ else if(stage<=s.groups.length){const g=s.groups[stage-1];body='<p class="servic
 else if(stage===last){body='';}
 if(stage===last){try{window.DGSMeasurement?.step('quote','contact',new URLSearchParams(location.search).get('dgs_test')==='1');}catch{}}app.hidden=!!s&&stage>0&&(stage===contactStage||stage===last);app.innerHTML=body+'<p id="auto-status" class="hint" role="status" aria-live="polite"></p><p class="error" id="error" role="alert"></p>'+(stage&&stage!==contactStage?'<nav class="nav" aria-label="Formularschritte">'+(stage<=s.groups.length?'<button type="button" class="secondary" id="direct-contact">Details später klären · direkt zum Kontakt</button>':'')+'<button type="button" class="secondary" id="back">Zurück</button>'+(stage<last?'<button type="button" class="primary" id="next">Weiter</button>':'')+'</nav>':'');
 syncFields();syncGuidedVehicle();syncPriceScope();
+form.dispatchEvent(new Event('input',{bubbles:true}));
 const priceCard=document.getElementById('fixed-selection-summary');
 const zone=document.getElementById('fixed-zone')?.closest('.field');
 if(stage===contactStage&&!singlePageInquiry&&!priceBlock.hidden){
