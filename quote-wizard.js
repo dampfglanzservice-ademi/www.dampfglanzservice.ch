@@ -91,7 +91,7 @@ const scopeExamples = {
   moebelreinigung: 'z. B. Tisch und zwei Schränke, betroffene Flächen beschreiben',
 };
 const priceEntryCopy = {
-  auto: {title:'Auto-Innenreinigung im Silberturm',brief:'Drei Innenreinigungen. Preis und Leistung auf einen Blick.',summary:'Auto-Paket und Zusatzleistungen'},
+  auto: {title:'Auto-Innenreinigung im Silberturm',brief:'Auto auf P1 beim Eingang abgeben und im Silberturm einkaufen. Express CHF 50, ungefähr 20 Minuten je nach Zustand.',summary:'Auto-Paket und Zusatzleistungen'},
   polsterreinigung: {
     title: 'Sofareinigung bei Ihnen zu Hause',
     intro: 'Textilsofa: 2 Sitze CHF 200, 3 Sitze CHF 250 – inklusive Rückseite und Kissen. Vor Ort in der Ostschweiz und im Kanton Zürich, auch Winterthur. Mindestens ein Sofa-Foto hochladen; Gesamtpreis vor Auftrag.',
