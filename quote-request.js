@@ -12,7 +12,7 @@
   [11,'9427','Wolfhalden'],[11,'9428','Walzenhausen'],[12,'9300','Wittenbach'],
   [12,'9034','Eggersriet'],[13,'9413','Oberegg'],[13,'9322','Egnach'],
   [13.2,'9430','St. Margrethen|Sankt Margrethen'],[14,'9038','Rehetobel'],
-  [14,'9000','St. Gallen|Sankt Gallen'],[15,'8599','Salmsach'],[16,'9411','Reute AR'],
+  [14,'9000 9006','St. Gallen|Sankt Gallen'],[15,'8599','Salmsach'],[16,'9411','Reute AR'],
   [16,'9312','Häggenschwil'],[16.4,'8590','Romanshorn'],[18.8,'8580','Amriswil'],
   [20.5,'9053','Teufen|Teufen AR'],[21.4,'9450','Altstätten|Altstätten SG'],
   [22.2,'9100','Herisau'],[22.9,'9200','Gossau SG'],[22.9,'9200','Gossau',true],[30.3,'9050','Appenzell'],[51.7,'9470','Buchs SG'],
@@ -198,12 +198,24 @@
  let travelSelection=null;
  function syncPlaceTravel(){
   const message=$('place-distance-note'),zone=$('fixed-zone'),distance=$('fixed-distance');
-  if(!zone||['auto','autopolsterreinigung'].includes(service.value)||!window.DGSFixedPrice.options(service.value).length){
+  const key=placeKey(place.value),km=key?localityDistance(place.value):null;
+  const vehicle=['auto','autopolsterreinigung'].includes(service.value);
+  if(vehicle){
+   travelSelection=null;
+   // Only flag clearly distant localities. These are Rorschach references, not pickup distances from Silberturm.
+   const clearlyOutside=km!==null&&km>=40;
+   if(clearlyOutside&&zone?.value==='pickup15')zone.value='outside15';
+   const pickupNeedsQuote=clearlyOutside&&zone?.value==='outside15';
+   const detail=pickupNeedsQuote?'Dieser Ort ist ausserhalb der Gratisabholung. Wir bestätigen Abholung und Gesamtpreis persönlich.':'';
+   if(message.textContent!==detail)message.textContent=detail;
+   message.hidden=!pickupNeedsQuote;
+   return;
+  }
+  if(!zone||!window.DGSFixedPrice.options(service.value).length){
    message.hidden=true;
    travelSelection=null;
    return;
   }
-  const key=placeKey(place.value),km=key?localityDistance(place.value):null;
   const nextZone=km===null?'unknown':km<=15?'within15':distance?'fahrstrecke':'outside15';
   const nextDistance=nextZone==='fahrstrecke'?String(km):'';
   if(travelSelection?.key!==key||travelSelection?.zone!==zone){
@@ -337,7 +349,8 @@
   breakdown.hidden=!lines.length;
   setText('quote-price-scope',row?$('selected-package-scope').textContent:'');
  }
- function summary(){const detail=window.DGSQuoteWizard?.scope()||((fallbackScope&&!fallbackScope.input.disabled)?fallbackScope.input.value.trim():'');return requestSummary({serviceLabel:label(),scope:selectedScope()+(detail?' Auswahl: '+detail:''),orientation:[$('quote-price-status').value,$('quote-online-price').value,$('quote-price-breakdown').dataset.summary,$('quote-price-note').textContent].filter(Boolean).join('\n'),place:place.value.trim()});}
+ function scopeDetails(){return window.DGSQuoteWizard?.scope()||((fallbackScope&&!fallbackScope.input.disabled)?fallbackScope.input.value.trim():'');}
+ function summary(){const detail=scopeDetails();return requestSummary({serviceLabel:label(),scope:selectedScope()+(detail?' Auswahl: '+detail:''),orientation:[$('quote-price-status').value,$('quote-online-price').value,$('quote-price-breakdown').dataset.summary,$('quote-price-note').textContent].filter(Boolean).join('\n'),place:place.value.trim()});}
  function renderPrice(){const F=window.DGSFixedPrice;F.render(document.getElementById('price-orientation'),service.value,false);$('price-orientation-note').textContent=['polsterreinigung','endreinigung-abnahmegarantie'].includes(service.value)?'Paketpreise bei normalem Zustand. Gesamtpreis mit vereinbarter Anfahrt vor Auftrag.':'';$('price-options').hidden=false;$('package-field').hidden=F.options(service.value).length===0;$('cleaning-tier-field').hidden=true;$('auto-handover-field').hidden=true;$('price-scope').textContent='Vereinbarter Umfang zum Fixpreis. Extras nur nach Absprache.';$('price-travel').textContent=service.value==='auto'||service.value==='autopolsterreinigung'?'Stationäre Reinigung im Silberturm in St. Gallen. Abholung und Rückgabe bis 15 km nach Vereinbarung kostenlos; weitere Strecken persönlich klären.':'Anfahrt bis 15 km ab Rorschach inklusive. Für mobile Standardpakete sehen Sie weitere Fahrkosten direkt im Gesamtpreis.';window.DGSFixedPreviewForm?.sync(service.value);}
  function update(){
   syncPlaceTravel();syncRequiredScope();syncContact();validateDates();syncPhotoRequirement();syncServiceEntry();const auto=['auto','autopolsterreinigung'].includes(service.value),withScope=['auto','polsterreinigung','endreinigung-abnahmegarantie'].includes(service.value);
@@ -351,7 +364,13 @@
   const regionalContext=(vehicleService?' Reinigung im Silberturm in St. Gallen.':'')+
    (enteredPlace?(vehicleService?' Meine PLZ / mein Ort: ':' Einsatzort: ')+enteredPlace+'.':
     ctx.region?' Region: '+regionNames[ctx.region]+'.':'');
-  const messageStart=(parts.length?'Guten Tag, ich möchte '+parts.join(' · ')+' anfragen.':'Guten Tag, ich möchte eine Reinigung unverbindlich anfragen.')+regionalContext+(service.value==='endreinigung-abnahmegarantie'?' Storen: '+(selectedEndScope().stores?'mitreinigen':'nicht gewünscht')+'. Keller: '+(selectedEndScope().cellar?'mitreinigen':'nicht gewünscht')+'.':'');
+  const customScope=pack.value==='custom'?scopeDetails().slice(0,500):'';
+  const transfer=vehicleService?{
+   bring:' Ich bringe das Fahrzeug zum Silberturm und hole es dort wieder ab.',
+   pickup15:' Ich wünsche die kostenlose Abholung und Rückgabe bis 15 km ab Silberturm.',
+   outside15:' Ich wünsche Abholung und Rückgabe. Bitte bestätigen Sie die Kosten dafür.'
+  }[handover.value]||'':'';
+  const messageStart=(parts.length?'Guten Tag, ich möchte '+parts.join(' · ')+' anfragen.':'Guten Tag, ich möchte eine Reinigung unverbindlich anfragen.')+regionalContext+transfer+(customScope?' Gewünschte Reinigung: '+customScope.replace(/[.!?]$/,'')+'.':'')+(service.value==='endreinigung-abnahmegarantie'?' Storen: '+(selectedEndScope().stores?'mitreinigen':'nicht gewünscht')+'. Keller: '+(selectedEndScope().cellar?'mitreinigen':'nicht gewünscht')+'.':'');
   for(const id of ['fixed-end-stores','fixed-end-cellar','end-stores-value','end-cellar-value']){const el=$(id);if(el)el.disabled=service.value!=='endreinigung-abnahmegarantie';}if(service.value==='endreinigung-abnahmegarantie')selectedEndScope();selectedInclusions();$('quote-combination-note').hidden=!$('combine-services').value.trim();{const r=window.DGSFixedPrice.row(pack.value),caption=pack.selectedOptions[0]?.dataset.scopeLabel||pack.selectedOptions[0]?.textContent||'',detail=$('selected-package-detail');detail.textContent=r?.label||'';const norm=x=>x.toLowerCase().replace(/[^a-z0-9äöü]/g,'');detail.hidden=!r||norm(caption)===norm(r.label);}renderOverview();
   const completeOnlinePrice=$('quote-price-label').textContent==='Gesamtpreis'&&$('quote-online-price').value;
   const message=messageStart+(completeOnlinePrice
