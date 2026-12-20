@@ -40,20 +40,30 @@
    const chosen=id=>form.querySelector('#'+id)?.selectedOptions[0]?.textContent.trim()||'';
    const date=name=>{const v=text(name);return /^\d{4}-\d{2}-\d{2}$/.test(v)?v.split('-').reverse().join('.'):v;};
    add('Leistung',selected('Leistung'));
-   add('Paket',value('quote-price-package')||selected('Paket'));
    add('Onlinepreis',text('Onlinepreis'));
    add('Preisstatus',text('Preisstatus'));
-   for(const name of ['Name','Telefon','email','Ort'])add(name,text(name));
+   for(const name of ['Telefon','Name','email','Ort'])add(name,text(name));
+   add('Paket',value('quote-price-package')||selected('Paket'));
+   const breakdown=form.querySelector('#quote-price-breakdown');
+   if(breakdown&&!breakdown.hidden){
+    const items=Array.from(breakdown.querySelectorAll('li'),line=>{
+     const [name,amount]=line.children;
+     return name&&amount?name.textContent.trim()+': '+amount.textContent.trim():'';
+    }).filter(Boolean);
+    add('Preisaufschlüsselung',items.join('\n'));
+   }else if(!breakdown){
+    add('Zusätze',value('quote-price-extras'));
+   }
+   add('Leistungsumfang',value('selected-package-scope'));
    add('Gewünschter Umfang',text('Auftragsumfang'));
    add('Fläche',text('Flaeche_m2')?text('Flaeche_m2')+' m²':'');
    add('Fensterflügel',text('Anzahl_Fensterfluegel'));
    add('Zimmer',selected('Anzahl_Zimmer'));
-   add('Bäder',text('Anzahl_Baeder'));
+   add('Bäder',selected('Anzahl_Baeder'));
    add('Zustand',selected('Zustand'));
    add('Bezug der Autositze',selected('Autositzbezug'));
    add('Anfahrt oder Übergabe',chosen('fixed-zone'));
    add('Fahrstrecke ab Rorschach',text('Fahrstrecke_km')?text('Fahrstrecke_km')+' km einfach':'');
-   add('Zusätze',value('quote-price-extras'));
    if(service==='endreinigung-abnahmegarantie'){
     add('Storen',text('Endreinigung_Storen'));
     add('Keller',text('Endreinigung_Keller'));
