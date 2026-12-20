@@ -47,6 +47,7 @@
    add('Gewünschter Umfang',text('Auftragsumfang'));
    add('Fläche',text('Flaeche_m2')?text('Flaeche_m2')+' m²':'');
    add('Fensterflügel',text('Anzahl_Fensterfluegel'));
+   add('Zimmer',selected('Anzahl_Zimmer'));
    add('Bäder',text('Anzahl_Baeder'));
    add('Zustand',selected('Zustand'));
    add('Bezug der Autositze',selected('Autositzbezug'));

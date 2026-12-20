@@ -155,23 +155,27 @@ function metricRule(){
 const metricEditor=document.createElement('fieldset');
 metricEditor.className='field';
 metricEditor.hidden=true;
-metricEditor.innerHTML='<legend>Damit berechnen wir Ihren Preis</legend><div class="field"><label for="metric-size"></label><input id="metric-size" type="number" min="0.1" step="any" inputmode="decimal" max="100000" disabled></div><div class="field" id="metric-bath-field" hidden><label for="metric-baths">Anzahl Bäder</label><select id="metric-baths" name="Anzahl_Baeder" disabled><option value="1">Bis 1 Bad</option><option value="2">2 Bäder</option><option value="3">3 oder mehr Bäder</option></select></div><p class="fine-print" id="metric-help"></p>';
+metricEditor.innerHTML='<legend>Damit berechnen wir Ihren Preis</legend><label class="check" id="metric-room-switch" hidden><input id="metric-room-mode" type="checkbox" disabled><span>Wohnfläche unbekannt – Zimmerzahl verwenden</span></label><div id="metric-size-field" class="field"><label for="metric-size"></label><input id="metric-size" type="number" min="0.1" step="any" inputmode="decimal" max="100000" disabled></div><div class="field" id="metric-room-field" hidden><label for="metric-rooms">Anzahl Zimmer</label><select id="metric-rooms" name="Anzahl_Zimmer" disabled><option value="">Bitte wählen</option><option value="1.5">Bis 1,5 Zimmer</option><option value="2.5">2 bis 2,5 Zimmer</option><option value="3.5">3 bis 3,5 Zimmer</option><option value="4.5">4 bis 4,5 Zimmer</option><option value="5.5">5 bis 5,5 Zimmer</option><option value="6">6 oder mehr Zimmer</option></select></div><div class="field" id="metric-bath-field" hidden><label for="metric-baths">Anzahl Bäder</label><select id="metric-baths" name="Anzahl_Baeder" disabled><option value="1">Bis 1 Bad</option><option value="2">2 Bäder</option><option value="3">3 oder mehr Bäder</option></select></div><p class="fine-print" id="metric-help"></p>';
 scopePackageField.before(metricEditor);
 const sizeInput=metricEditor.querySelector('#metric-size');
 const bathInput=metricEditor.querySelector('#metric-baths');
+const roomMode=metricEditor.querySelector('#metric-room-mode');
+const rooms=metricEditor.querySelector('#metric-rooms');
+const useRooms=rule=>Boolean(rule?.baths&&roomMode.checked);
 const metricHelp=metricEditor.querySelector('#metric-help');
 function validMetricSize(rule){
-  return Boolean(sizeInput.value&&sizeInput.validity.valid&&(!rule.integer||Number.isInteger(sizeInput.valueAsNumber)));
+  return useRooms(rule)?Boolean(rooms.value):Boolean(sizeInput.value&&sizeInput.validity.valid&&(!rule.integer||Number.isInteger(sizeInput.valueAsNumber)));
 }
 function updateMetricPackage(){
   const rule=metricRule();
   if(!rule)return;
-  const size=sizeInput.valueAsNumber,baths=Number(bathInput.value);
+  const roomBounds={1.5:service()?.id==='endreinigung-abnahmegarantie'?40:65,2.5:65,3.5:85,4.5:110,5.5:135};
+  const size=useRooms(rule)?roomBounds[rooms.value]:sizeInput.valueAsNumber,baths=Number(bathInput.value);
   const range=validMetricSize(rule)&&rule.bounds.find(([max,maxBaths])=>size<=max&&(!rule.baths||baths<=maxBaths));
   scopePackage.value=range?'fp-'+String(range[2]).padStart(3,'0'):'custom';
   scopePackage.dispatchEvent(new Event('change',{bubbles:true}));
 }
-metricEditor.addEventListener('input',()=>{sizeInput.setCustomValidity('');updateMetricPackage();});
+metricEditor.addEventListener('input',()=>{sizeInput.setCustomValidity('');rooms.setCustomValidity('');updateMetricPackage();});
 function missingMetricSize(){
   const rule=metricRule();
   return Boolean(rule&&scopePackage.value==='custom'&&!validMetricSize(rule));
@@ -185,11 +189,19 @@ function syncPriceScope() {
     scopeInput.value = '';
     sizeInput.value = '';
     bathInput.value = '1';
+    roomMode.checked = false;
+    rooms.value = '';
     scopeService = id;
   }
   const rule=metricRule();
   metricEditor.hidden=!rule;
-  sizeInput.disabled=!rule;
+  const byRooms=useRooms(rule);
+  roomMode.disabled=!rule?.baths;
+  metricEditor.querySelector('#metric-room-switch').hidden=!rule?.baths;
+  sizeInput.disabled=!rule||byRooms;
+  metricEditor.querySelector('#metric-size-field').hidden=byRooms;
+  rooms.disabled=!byRooms;
+  metricEditor.querySelector('#metric-room-field').hidden=!byRooms;
   bathInput.disabled=!rule?.baths;
   metricEditor.querySelector('#metric-bath-field').hidden=!rule?.baths;
   const validSize=rule&&validMetricSize(rule);
@@ -199,7 +211,7 @@ function syncPriceScope() {
     sizeInput.step=rule.integer?'1':'any';
     sizeInput.min=rule.integer?'1':'0.1';
     sizeInput.inputMode=rule.integer?'numeric':'decimal';
-    metricHelp.textContent=(!hasPackage&&validSize?'Für diese Grösse gibt es kein Standardpaket. Sie können eine persönliche Offerte anfragen. ':rule.baths?'Die Zimmerzahl allein bestimmt den Preis nicht. ' : '')+(rule.help||'');
+    metricHelp.textContent=(!hasPackage&&validSize?'Für diese Grösse gibt es kein Standardpaket. Sie können eine persönliche Offerte anfragen. ':byRooms?'Die Flächen- und Badgrenze des gewählten Pakets steht direkt beim Preis. ' : '')+(rule.help||'');
     scopePackageField.hidden=!hasPackage;
   }
   form.dataset.quoteMetric=rule&&!hasPackage&&!validSize?'waiting':'';
@@ -220,8 +232,9 @@ function syncPriceScope() {
 function priceScopeReady() {
   if (missingMetricSize()) {
     const rule=metricRule();
-    sizeInput.setCustomValidity('Bitte '+(rule.integer?'die Anzahl Fensterflügel':'die Fläche in m²')+' eingeben.');
-    sizeInput.reportValidity();
+    const input=useRooms(rule)?rooms:sizeInput;
+    input.setCustomValidity(useRooms(rule)?'Bitte Zimmerzahl wählen.':'Bitte '+(rule.integer?'die Anzahl Fensterflügel':'die Fläche in m²')+' eingeben.');
+    input.reportValidity();
     return false;
   }
   if (scopeInput.disabled || scopeInput.value.trim()) return true;
