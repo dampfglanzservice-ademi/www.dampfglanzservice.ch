@@ -6,6 +6,11 @@ const byID=new Map(data.rows.map(r=>[r.id,r]));
 const row=id=>byID.get(id)||null;
 const options=service=>data.rows.filter(r=>data.services[service]?.includes(r.group)&&r.kind==='package');
 const minimumOrder = row => row.group === 'polster' ? 150 : 0;
+const zurichCityTerms = row => {
+ if(row?.group==='end')return {travel:100,minimum:0};
+ if(row?.group==='polster'&&row.index>=10&&row.index<=14)return {travel:50,minimum:300};
+ return null;
+};
 function quote({service,rowID,quantity=1,condition='unknown',zone='unknown',petHair=false,additionalRow='',stores=0}={}){
  const r=row(rowID),fail=reason=>({available:false,reason,binding:false});
  if(!r||r.kind!=='package'||!data.services[service]?.includes(r.group))return fail('Paket und Umfang gemeinsam klären.');
@@ -14,18 +19,21 @@ function quote({service,rowID,quantity=1,condition='unknown',zone='unknown',petH
  if(!Number.isInteger(stores)||stores<0||stores>30)return fail('Storenanzahl persönlich klären.');
  if(stores&&r.group!=='fenster')return fail('Storen sind nur als Zusatz zum Fenstertermin kalkuliert.');
  if(petHair&&!['auto','polster'].includes(r.group))return fail('Für diesen Zusatz gibt es hier keinen kalkulierten Fixpreis.');
+ const zurich=zone==='zuerich-stadt'?zurichCityTerms(r):null;
  let subtotal=r.grossCHF*quantity,additions=[];
- if(additionalRow){const extra=row(additionalRow);if(!extra||![21,22].includes(extra.index)||r.index<10||r.index>14||quantity!==1)return fail('Bettpolster-Zusatz nur zu einem ausgewählten Sofaauftrag; sonst Einzelpaket persönlich klären.');subtotal+=extra.grossCHF;additions.push(extra.label);}
+ if(additionalRow){const extra=row(additionalRow);if(!extra||!([21,22].includes(extra.index)||zurich&&extra.index===16)||r.index<10||r.index>14||quantity!==1)return fail('Dieser Zusatz ist nur zu einem passenden Sofaauftrag verfügbar.');subtotal+=extra.grossCHF;additions.push(extra.label);}
  if(petHair){const amount=r.group==='auto'?50:50*quantity*r.objectCount;subtotal+=amount;additions.push('Tierhaare: CHF '+amount);}
  if(stores){subtotal+=stores*30;additions.push(stores+' Storen zusätzlich zum Fenstertermin');}
- const minimum=minimumOrder(r),minApplied=subtotal<minimum,total=Math.max(subtotal,minimum);
+ const minimum=zurich?.minimum||minimumOrder(r), travelCost=zurich?.travel||0;
+ const beforeMinimum=subtotal+travelCost, minApplied=beforeMinimum<minimum,total=Math.max(beforeMinimum,minimum);
+ if(zurich)additions.push('Anfahrt Stadt Zürich: CHF '+travelCost);
  const garage=['auto','autositze'].includes(r.group);
- const eligibleZone=garage?['self','pickup15'].includes(zone):zone==='within15';
+ const eligibleZone=garage?['self','pickup15'].includes(zone):zone==='within15'||Boolean(zurich);
  const notes=[];if(condition!=='normal')notes.push('Material, Zustand und Umfang persönlich bestätigen.');
  if(!eligibleZone)notes.push(garage?'Übergabe oder Abholung ausserhalb 15 km noch klären; Gesamtpreis persönlich bestätigen.':'Anfahrt ausserhalb 15 km oder noch unbekannt: Gesamtpreis persönlich bestätigen.');
  if(r.group==='teppich')notes.push('Nur gebündelte Abholung/Rücklieferung bis 15 km nach Material- und Terminbestätigung. Ausführung noch nicht zugesagt.');
  if(service==='moebelreinigung')notes.push('Preis nur für die ausdrücklich ausgewählten Textilpolster; andere Möbel persönlich offerieren.');
- return{available:true,min:total,max:total,subtotal,minimumApplied:minApplied,quantity,additional: additions,vatIncluded:true,vatRate:0.081,travel:eligibleZone?0:null,travelConfirmed:eligibleZone,binding:false,scopeConfirmed:condition==='normal',total:eligibleZone&&condition==='normal'?total:null,needsConfirmation:true,note:notes.join(' ')||'Preis, Umfang und Termin vor Auftrag schriftlich bestätigen.'};
+ return{available:true,min:total,max:total,subtotal,minimum,minimumAdjustment:total-beforeMinimum,minimumApplied:minApplied,quantity,additional: additions,vatIncluded:true,vatRate:0.081,travel:eligibleZone?travelCost:null,travelConfirmed:eligibleZone,binding:false,scopeConfirmed:condition==='normal',total:eligibleZone&&condition==='normal'?total:null,needsConfirmation:true,note:notes.join(' ')||'Preis, Umfang und Termin vor Auftrag schriftlich bestätigen.'};
 }
 function combine(selection){const groups=selection.map(x=>row(x)?.group).filter(Boolean);const conflict=(a,b)=>groups.includes(a)&&groups.includes(b);if(conflict('wohnung','kueche-regel')||conflict('wohnung','bad-regel')||conflict('end','kueche-intensiv')||conflict('end','bad-intensiv')||conflict('bad-intensiv','kalk')||conflict('terrasse','hochdruck'))return{automatic:false,reason:'Überschneidender Umfang wird nicht doppelt berechnet; persönliche gemeinsame Offerte.'};return{automatic:false,reason:'Mehrere Leistungen persönlich zu einem Gesamtpreis bestätigen; keine automatische Addition.'};}
 function escape(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
