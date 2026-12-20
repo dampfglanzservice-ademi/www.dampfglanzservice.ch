@@ -91,6 +91,7 @@ const scopeExamples = {
   moebelreinigung: 'z. B. Tisch und zwei Schränke, betroffene Flächen beschreiben',
 };
 const priceEntryCopy = {
+  auto: {title:'Auto-Innenreinigung im Silberturm',brief:'Wählen Sie die Reinigung, die Ihr Auto braucht. Der Preis steht direkt am Paket.',summary:'Auto-Paket und Zusatzleistungen'},
   polsterreinigung: {
     title: 'Sofareinigung bei Ihnen zu Hause',
     intro: 'Textilsofa: 2 Sitze CHF 200, 3 Sitze CHF 250 – inklusive Rückseite und Kissen. Vor Ort in der Ostschweiz und im Kanton Zürich, auch Winterthur. Mindestens ein Sofa-Foto hochladen; Gesamtpreis vor Auftrag.',
@@ -206,7 +207,7 @@ function syncPriceScope() {
   metricEditor.querySelector('#metric-bath-field').hidden=!rule?.baths;
   const validSize=rule&&validMetricSize(rule);
   if(rule){
-    metricEditor.querySelector('label').textContent=rule.label;
+    metricEditor.querySelector('label[for="metric-size"]').textContent=rule.label;
     sizeInput.name=rule.integer?'Anzahl_Fensterfluegel':'Flaeche_m2';
     sizeInput.step=rule.integer?'1':'any';
     sizeInput.min=rule.integer?'1':'0.1';
@@ -250,31 +251,52 @@ document.body.classList.add('guided-quote-active');
 overviewBack.addEventListener('click',e=>{if(e.target.closest('#guided-back')&&!lock()){stage=service().groups.length+1;render();}});
 
 
-let guidedVehicle=null,guidedAutoMode='vehicle';
-const vehiclePart=document.createElement('section');vehiclePart.id='guided-vehicle';packagePart.prepend(vehiclePart);
-function syncGuidedVehicle(){
- const pack=document.getElementById('package'),F=window.DGSFixedPrice;packagePart.dataset.activeService=model.service||'';
- if(model.service!=='auto'){vehiclePart.hidden=true;priceBlock.hidden=false;contactNav.hidden=false;return;}
- const current=F.row(pack.value);
- if(guidedVehicle===null&&current?.group==='auto'&&current.index<9){guidedVehicle=Math.floor(current.index/3);guidedAutoMode='package';}
- const choosing=guidedAutoMode==='vehicle';vehiclePart.hidden=!choosing;priceBlock.hidden=choosing;contactNav.hidden=choosing;
- if(choosing){const names=['Kleinwagen','Limousine / Kombi','SUV / Van bis 7 Sitze'];vehiclePart.innerHTML='<h2>Ihr Fahrzeug</h2><div class="vehicle-options">'+names.map((name,i)=>'<button type="button" class="option vehicle-option" data-guided-vehicle="'+i+'" aria-label="'+name+'" aria-pressed="'+(guidedVehicle===i)+'">'+vehicleOption(name,i).replace('Mittelklasse / Kombi','Limousine / Kombi')+'</button>').join('')+'</div><button type="button" class="button secondary" id="vehicle-unsure">Unsicher? Persönlich klären</button><button type="button" class="button secondary" id="vehicle-service-back">Zurück</button>';return;}
- const selected=pack.value;pack.replaceChildren(new Option('Umfang selbst beschreiben','custom'));
- for(const r of F.options('auto').filter(r=>r.index<9&&Math.floor(r.index/3)===guidedVehicle))pack.add(new Option(['Express','Intensiv','Premium'][r.index%3]+' · CHF '+r.grossCHF,r.id));
- pack.value=[...pack.options].some(o=>o.value===selected)?selected:'custom';
+const autoPackages=document.createElement('fieldset');
+autoPackages.className='field';
+autoPackages.hidden=true;
+autoPackages.innerHTML='<legend>Auto-Paket auswählen</legend><p class="fine-print">Für Kleinwagen, Kombi und SUV/Van bis sieben Sitze. Sie bringen Ihr Auto zum Silberturm. Abholung bis 15 km nach Vereinbarung.</p><div class="options" id="auto-package-choices"></div>';
+scopePackageField.before(autoPackages);
+const autoCards=autoPackages.querySelector('#auto-package-choices');
+const carOptions=[
+ {name:'Express',description:'Schnelle Innenreinigung für den Alltag. Staubsaugen, Abfall entfernen, Innenscheiben und Armaturen wischen.'},
+ {name:'Intensiv',description:'Gründliche Reinigung des Innenraums inklusive Kofferraum.'},
+ {name:'Premium',description:'Intensiv plus Tiefenreinigung der Textilsitze oder Reinigung und Pflege der Ledersitze.'},
+];
+function markAutoPackage(){
+ for(const button of autoCards.querySelectorAll('[data-auto-package]'))button.setAttribute('aria-pressed',String(button.dataset.autoPackage===scopePackage.value));
 }
-vehiclePart.addEventListener('click',e=>{
- if(lock())return;const button=e.target.closest('button');if(!button)return;
- if(button.id==='vehicle-service-back'){stage=0;render();return;}
- if(button.id==='vehicle-unsure'){
-   guidedAutoMode='package';
-   scopePackage.value='custom';
-   render();
-   form.dispatchEvent(new Event('input',{bubbles:true}));
-   scopeInput.focus();
-   return;
+function syncAutoPackages(){
+ const auto=model.service==='auto';
+ autoPackages.hidden=!auto;
+ scopePackage.hidden=auto;
+ scopePackageLabel.hidden=auto;
+ if(!auto)return;
+ const prices=window.DGSFixedPrice,current=prices.row(scopePackage.value);
+ const group=current?.group==='auto'?Math.floor(current.index/3):2;
+ const selected=current?.group==='auto'?current.id:'custom';
+ scopePackage.replaceChildren(new Option('Umfang selbst beschreiben','custom'));
+ autoCards.replaceChildren();
+ for(const [index,option] of carOptions.entries()){
+  const row=prices.options('auto').find(price=>price.index===3*group+index);
+  if(!row)continue;
+  scopePackage.add(new Option(option.name,row.id));
+  const button=document.createElement('button'),title=document.createElement('strong'),detail=document.createElement('span');
+  button.type='button';button.className='option';button.dataset.autoPackage=row.id;
+  title.textContent=option.name+' · CHF '+row.grossCHF;detail.textContent=option.description;
+  button.append(title,document.createElement('br'),detail);autoCards.append(button);
  }
- if(button.dataset.guidedVehicle!==undefined){const next=Number(button.dataset.guidedVehicle),pack=document.getElementById('package'),r=window.DGSFixedPrice.row(pack.value);guidedVehicle=next;guidedAutoMode='package';if(!r||r.index>=9||Math.floor(r.index/3)!==next)pack.value='custom';const q=service().groups.flatMap(g=>g.questions).find(q=>q.id==='vehicle');if(q)M.selectAnswer(model,'auto','vehicle',q.options[next],false);render();form.dispatchEvent(new Event('input',{bubbles:true}));}
+ const custom=document.createElement('button');
+ custom.type='button';custom.className='button secondary';custom.dataset.autoPackage='custom';custom.textContent='Sonderumfang, z. B. mehr als sieben Sitze';
+ autoCards.append(custom);
+ scopePackage.value=selected;
+ markAutoPackage();
+}
+autoCards.addEventListener('click',event=>{
+ const button=event.target.closest('[data-auto-package]');
+ if(!button||lock())return;
+ scopePackage.value=button.dataset.autoPackage;
+ markAutoPackage();
+ scopePackage.dispatchEvent(new Event('change',{bubbles:true}));
 });
 const regionalIntro = document.createElement('p');
 regionalIntro.className = 'fine-print';
@@ -294,7 +316,7 @@ window.DGSQuoteWizard={scope:()=>[
   ...detailRows().map(([label,value])=>label+' '+value),
   scopeInput.disabled ? '' : scopeInput.value.trim(),
 ].filter(Boolean).join('; ')};
-function chooseService(id, specificLabel){directContact=false;guidedVehicle=null;guidedAutoMode='vehicle';if(!M.services.some(s=>s.id===id))return;model.service=id;const select=document.getElementById('service');select.value=id;select.selectedOptions[0].textContent=specificLabel||service().label;select.dispatchEvent(new Event('change',{bubbles:true}));
+function chooseService(id, specificLabel){directContact=false;if(!M.services.some(s=>s.id===id))return;model.service=id;const select=document.getElementById('service');select.value=id;select.selectedOptions[0].textContent=specificLabel||service().label;select.dispatchEvent(new Event('change',{bubbles:true}));
 // The wizard owns scope choices; stale URL packages must not contradict them.
 const oldPackage=document.getElementById('package'),oldTier=document.getElementById('cleaning-tier');
 if(oldPackage){const price=new URLSearchParams(location.search).get('preis');oldPackage.value=window.DGSFixedPrice?.options(id).some(r=>r.id===price)?price:window.DGSFixedPrice?.options(id).some(r=>r.id===oldPackage.value)?oldPackage.value:'custom';}if(oldTier)oldTier.value='';
@@ -410,7 +432,7 @@ if(stage===0){body='<h2 id="stage-heading" tabindex="-1">Was soll wieder sauber 
 else if(stage<=s.groups.length){const g=s.groups[stage-1];body='<p class="service-label">'+esc(s.label)+'</p><h2 id="stage-heading" tabindex="-1">'+esc(g.title)+'</h2><p class="note">'+esc(s.note)+'</p>'+g.questions.filter(q=>M.questionVisible(s,q,model.answers[s.id]||{})).map(questionMarkup).join('');}
 else if(stage===last){body='';}
 if(stage===last){try{window.DGSMeasurement?.step('quote','contact',new URLSearchParams(location.search).get('dgs_test')==='1');}catch{}}app.hidden=!!s&&stage>0&&(stage===contactStage||stage===last);app.innerHTML=body+'<p id="auto-status" class="hint" role="status" aria-live="polite"></p><p class="error" id="error" role="alert"></p>'+(stage&&stage!==contactStage?'<nav class="nav" aria-label="Formularschritte">'+(stage<=s.groups.length?'<button type="button" class="secondary" id="direct-contact">Details später klären · direkt zum Kontakt</button>':'')+'<button type="button" class="secondary" id="back">Zurück</button>'+(stage<last?'<button type="button" class="primary" id="next">Weiter</button>':'')+'</nav>':'');
-syncFields();syncGuidedVehicle();syncPriceScope();
+syncFields();syncAutoPackages();syncPriceScope();
 form.dispatchEvent(new Event('input',{bubbles:true}));
 const priceCard=document.getElementById('fixed-selection-summary');
 const zone=document.getElementById('fixed-zone')?.closest('.field');
@@ -429,7 +451,7 @@ function tile(s){return `<button type="button" class="tile" data-service="${s.id
 function validate(){const s=service();if(!s)return 'Bitte eine Reinigung wählen.';if(stage>=1&&stage<=s.groups.length){for(const q of s.groups[stage-1].questions){if(!M.questionVisible(s,q,model.answers[s.id]||{}))continue;const value=(model.answers[s.id]||{})[q.id];if(!value||Array.isArray(value)&&!value.length)return 'Bitte wählen Sie eine Antwort – «Ich bin unsicher» genügt.';}}return '';}
 app.addEventListener('click',e=>{cancelAdvance();if(lock())return;const button=e.target.closest('button');if(!button)return;if(button.id==='clear-search'){serviceSearch='';document.getElementById('service-search').value='';updateServiceResults();document.getElementById('service-search').focus();}else if(button.dataset.service){chooseService(button.dataset.service, requestedServiceLabel(button.dataset.service, serviceSearch));directContact=true;stage=service().groups.length+1;render();}else if(button.dataset.question){const q=service().groups.flatMap(g=>g.questions).find(q=>q.id===button.dataset.question);M.selectAnswer(model,model.service,q.id,button.dataset.value,q.multi);syncFields();const field=button.closest('fieldset');for(const option of field.querySelectorAll('button')){const value=model.answers[model.service][q.id];option.setAttribute('aria-pressed',String(Array.isArray(value)?value.includes(option.dataset.value):value===option.dataset.value));}document.getElementById('error').textContent='';if(!q.multi)planAdvance(q.id);}else if(button.id==='direct-contact'){directContact=true;stage=service().groups.length+1;render();}else if(button.id==='back'){stage--;render();}else if(button.id==='next'){const error=validate();if(error){document.getElementById('error').textContent=error;}else{stage++;render();}}});
 app.addEventListener('input',e=>{cancelAdvance();if(e.target.id==='service-search'){serviceSearch=e.target.value;updateServiceResults();}});
-contactNav.addEventListener('click',e=>{cancelAdvance();if(lock())return;const b=e.target.closest('button');if(b?.id==='wizard-contact-back'){if(model.service==='auto'&&guidedAutoMode==='package'){guidedAutoMode='vehicle';render();}else{stage=directContact?0:stage-1;render();}}else if(b?.id==='wizard-review'&&priceScopeReady()){stage++;render();}});
+contactNav.addEventListener('click',e=>{cancelAdvance();if(lock())return;const b=e.target.closest('button');if(b?.id==='wizard-contact-back'){stage=directContact?0:stage-1;render();}else if(b?.id==='wizard-review'&&priceScopeReady()){stage++;render();}});
 document.getElementById('change-service').addEventListener('click',()=>{cancelAdvance();if(!lock()){stage=0;render();}});
 form.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();cancelAdvance();}});
 form.addEventListener('submit',e=>{cancelAdvance();const s=service();if(!s||stage!==s.groups.length+2||lock()){e.preventDefault();return;}if(missingMetricSize()||!scopeInput.disabled&&!scopeInput.value.trim()){e.preventDefault();stage=s.groups.length+1;render();priceScopeReady();return;}for(let page=1;!directContact&&page<=s.groups.length;page++){const old=stage;stage=page;const error=validate();stage=old;if(error){e.preventDefault();stage=page;render();return;}}syncFields();});
