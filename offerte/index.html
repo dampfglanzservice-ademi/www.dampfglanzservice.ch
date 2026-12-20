@@ -267,6 +267,7 @@
   <div class="pdf-customer">
    <p id="pdf-quote-name-box" hidden><strong>Kundin / Kunde</strong> <span id="pdf-quote-name"></span></p>
    <p><strong id="pdf-quote-place-label">Einsatzort</strong> <span id="pdf-quote-place"></span></p>
+   <p id="pdf-quote-measures-box" hidden><strong>Ihre Angaben</strong> <span id="pdf-quote-measures"></span></p>
   </div>
   <section class="pdf-scope">
    <h2>Vorgesehener Reinigungsumfang</h2>
@@ -882,8 +883,8 @@ const zone=host.querySelector("#fixed-zone").closest(".field");
  }
  function selectedEndScope(){const choice=endScopeSelection($('fixed-end-stores')?.checked!==false,$('fixed-end-cellar')?.checked!==false);const stores=$('end-stores-value'),cellar=$('end-cellar-value');if(stores)stores.value=choice.stores?'Ja – mitreinigen':'Nein – ausdrücklich abgewählt';if(cellar)cellar.value=choice.cellar?'Ja – mitreinigen':'Nein – ausdrücklich abgewählt';return choice;}
  function customerPackageName(row){return row.group==='auto'?['Express','Intensiv','Premium'][row.index%3]+' · bis sieben Sitze':row.label;}
- function selectedScope(){const r=window.DGSFixedPrice.row(pack.value),e=fixedEstimate();const scope=r?(r.group==='end'?selectedEndScope().scope:window.DGSFixedPrice.data.groups[r.group].scope)+ ' Ausgewähltes Paket: '+customerPackageName(r)+'. Menge gleicher Pakete: '+(e.quantity||1)+'. Zusätze: '+(e.additional||[]).join('; ')+'.':(service.value==='endreinigung-abnahmegarantie'?selectedEndScope().scope:'Gewünschte Reinigung und genauer Umfang werden persönlich geklärt; kein Paket angenommen.');return scope+(condition.value?' Zustand: '+condition.selectedOptions[0].textContent+'.':'')+($('fixed-zone')?.value&&$('fixed-zone').value!=='unknown'?' Anfahrt / Übergabe: '+$('fixed-zone').selectedOptions[0].textContent+'.':'');}
- function selectedInclusions(){const r=window.DGSFixedPrice.row(pack.value),box=$('selected-package-inclusions'),headboard=$('fixed-headboard');if(headboard){const eligible=r&&r.index>=10&&r.index<=14&&Number($('fixed-quantity')?.value||1)===1;headboard.closest('.field').hidden=!eligible;const stool=headboard.querySelector('option[value="fp-016"]');const zone=$('fixed-zone')?.value;const citySofa=eligible&&(zone==='zuerich-stadt'||zone==='fahrstrecke'&&$('fixed-distance')?.valueAsNumber>30);if(stool){stool.hidden=!citySofa;stool.disabled=!citySofa;}if(!eligible||headboard.value==='fp-016'&&!citySofa)headboard.value='';}if(!box)return;box.hidden=!r;if(!r)return;let scope=r.group==='end'?selectedEndScope().scope:window.DGSFixedPrice.data.groups[r.group].scope;if(r.group==='auto'){scope=['Innenraum saugen und zugängliche Oberflächen. Ohne Kofferraum und Innenscheiben.','Saugen und zugängliche Oberflächen, Kofferraum und Innenscheiben.','Intensiv-Reinigung, zusätzlich Textilsitze schamponieren und extrahieren oder Leder reinigen und pflegen (nach Materialprüfung).'][r.index%3];if(r.index>=6)scope+=' Bis sieben Sitze.';}
+ function selectedScope(){const r=window.DGSFixedPrice.row(pack.value),e=fixedEstimate();const scope=r?$('selected-package-scope').textContent+' Ausgewähltes Paket: '+customerPackageName(r)+'. Menge gleicher Pakete: '+(e.quantity||1)+'.'+(e.additional?.length?' Zusätze: '+e.additional.join('; ')+'.':''):(service.value==='endreinigung-abnahmegarantie'?selectedEndScope().scope:'Gewünschte Reinigung und genauer Umfang werden persönlich geklärt; kein Paket angenommen.');return scope+(condition.value?' Zustand: '+condition.selectedOptions[0].textContent+'.':'')+($('fixed-zone')?.value&&$('fixed-zone').value!=='unknown'?' Anfahrt / Übergabe: '+$('fixed-zone').selectedOptions[0].textContent+'.':'');}
+ function selectedInclusions(){const r=window.DGSFixedPrice.row(pack.value),box=$('selected-package-inclusions'),headboard=$('fixed-headboard');if(headboard){const eligible=r&&r.index>=10&&r.index<=14&&Number($('fixed-quantity')?.value||1)===1;headboard.closest('.field').hidden=!eligible;const stool=headboard.querySelector('option[value="fp-016"]');const zone=$('fixed-zone')?.value;const citySofa=eligible&&(zone==='zuerich-stadt'||zone==='fahrstrecke'&&$('fixed-distance')?.valueAsNumber>30);if(stool){stool.hidden=!citySofa;stool.disabled=!citySofa;}if(!eligible||headboard.value==='fp-016'&&!citySofa)headboard.value='';}if(!box)return;box.hidden=!r;if(!r)return;let scope=r.group==='end'?selectedEndScope().scope:window.DGSFixedPrice.data.groups[r.group].scope;if(r.group==='auto'){scope=['Innenraum saugen, Abfall entfernen, Innenscheiben reinigen und Armaturen wischen. Ohne Reinigung von Kofferraum und Sitzbezügen.','Saugen und zugängliche Oberflächen, Kofferraum und Innenscheiben.','Intensiv-Reinigung, zusätzlich Textilsitze schamponieren und extrahieren oder Leder reinigen und pflegen (nach Materialprüfung).'][r.index%3];if(r.index>=6)scope+=' Bis sieben Sitze.';}
   if(r.group==='polster'&&r.index>=15&&r.index<=20){
    const packageScopes={
     'fp-015':'Komplettreinigung eines Textilsessels.',
@@ -979,8 +980,19 @@ const zone=host.querySelector("#fixed-zone").closest(".field");
   setText('quote-price-scope',row?$('selected-package-scope').textContent:'');
   renderPrintSummary(complete?estimate:null,row);
  }
+ function submittedMeasurements(){
+  const rooms=$('metric-rooms'),size=$('metric-size'),baths=$('metric-baths');
+  let dimension='';
+  if(rooms&&!rooms.disabled&&rooms.value){
+   dimension=rooms.selectedOptions[0].textContent;
+  }else if(size&&!size.disabled&&size.value&&size.validity.valid){
+   dimension=new Intl.NumberFormat('de-CH',{maximumFractionDigits:2}).format(size.valueAsNumber)+
+    (size.name==='Anzahl_Fensterfluegel'?' Fensterflügel':' m²');
+  }
+  return dimension&&baths&&!baths.disabled?dimension+' · '+baths.selectedOptions[0].textContent:dimension;
+ }
  function scopeDetails(){return window.DGSQuoteWizard?.scope()||((fallbackScope&&!fallbackScope.input.disabled)?fallbackScope.input.value.trim():'');}
- function summary(){const detail=scopeDetails();return requestSummary({serviceLabel:label(),scope:selectedScope()+(detail?' Auswahl: '+detail:''),orientation:[$('quote-price-status').value,$('quote-online-price').value,$('quote-price-breakdown').dataset.summary,$('quote-price-note').textContent].filter(Boolean).join('\n'),place:place.value.trim()});}
+ function summary(){const detail=scopeDetails(),measurements=submittedMeasurements();return requestSummary({serviceLabel:label(),scope:selectedScope()+(measurements?' Kundenangaben: '+measurements+'.':'')+(detail?' Auswahl: '+detail:''),orientation:[$('quote-price-status').value,$('quote-online-price').value,$('quote-price-breakdown').dataset.summary,$('quote-price-note').textContent].filter(Boolean).join('\n'),place:place.value.trim()});}
  function renderPrice(){const F=window.DGSFixedPrice;F.render(document.getElementById('price-orientation'),service.value,false);$('price-orientation-note').textContent=['polsterreinigung','endreinigung-abnahmegarantie'].includes(service.value)?'Paketpreise bei normalem Zustand. Gesamtpreis mit vereinbarter Anfahrt vor Auftrag.':'';$('price-options').hidden=false;$('package-field').hidden=F.options(service.value).length===0;$('cleaning-tier-field').hidden=true;$('auto-handover-field').hidden=true;$('price-scope').textContent='Vereinbarter Umfang zum Fixpreis. Extras nur nach Absprache.';$('price-travel').textContent=service.value==='auto'||service.value==='autopolsterreinigung'?'Stationäre Reinigung im Silberturm in St. Gallen. Abholung und Rückgabe bis 15 km nach Vereinbarung kostenlos; weitere Strecken persönlich klären.':'Anfahrt bis 15 km ab Rorschach inklusive. Für mobile Standardpakete sehen Sie weitere Fahrkosten direkt im Gesamtpreis.';window.DGSFixedPreviewForm?.sync(service.value);}
  function update(){
   syncPlaceTravel();syncRequiredScope();syncContact();validateDates();syncPhotoRequirement();syncServiceEntry();const auto=['auto','autopolsterreinigung'].includes(service.value),withScope=['auto','polsterreinigung','endreinigung-abnahmegarantie'].includes(service.value);
@@ -994,13 +1006,14 @@ const zone=host.querySelector("#fixed-zone").closest(".field");
   const regionalContext=(vehicleService?' Reinigung im Silberturm in St. Gallen.':'')+
    (enteredPlace?(vehicleService?' Meine PLZ / mein Ort: ':' Einsatzort: ')+enteredPlace+'.':
     ctx.region?' Region: '+regionNames[ctx.region]+'.':'');
+  const measurements=submittedMeasurements();
   const customScope=pack.value==='custom'?($('guided-custom-scope')?.value.trim()||scopeDetails()).slice(0,500):'';
   const transfer=vehicleService?{
    bring:' Ich bringe das Fahrzeug zum Silberturm und hole es dort wieder ab.',
    pickup15:' Ich wünsche die kostenlose Abholung und Rückgabe bis 15 km ab Silberturm.',
    outside15:' Ich wünsche Abholung und Rückgabe ausserhalb des Gratisradius.'
   }[handover.value]||'':'';
-  const messageStart=(parts.length?'Guten Tag, ich möchte '+parts.join(' · ')+' anfragen.':'Guten Tag, ich möchte eine Reinigung unverbindlich anfragen.')+regionalContext+transfer+(customScope?' Gewünschte Reinigung: '+customScope.replace(/[.!?]$/,'')+'.':'')+(service.value==='endreinigung-abnahmegarantie'?' Storen: '+(selectedEndScope().stores?'mitreinigen':'nicht gewünscht')+'. Keller: '+(selectedEndScope().cellar?'mitreinigen':'nicht gewünscht')+'.':'');
+  const messageStart=(parts.length?'Guten Tag, ich möchte '+parts.join(' · ')+' anfragen.':'Guten Tag, ich möchte eine Reinigung unverbindlich anfragen.')+regionalContext+transfer+(measurements?' Angaben: '+measurements+'.':'')+(customScope?' Gewünschte Reinigung: '+customScope.replace(/[.!?]$/,'')+'.':'')+(service.value==='endreinigung-abnahmegarantie'?' Storen: '+(selectedEndScope().stores?'mitreinigen':'nicht gewünscht')+'. Keller: '+(selectedEndScope().cellar?'mitreinigen':'nicht gewünscht')+'.':'');
   for(const id of ['fixed-end-stores','fixed-end-cellar','end-stores-value','end-cellar-value']){const el=$(id);if(el)el.disabled=service.value!=='endreinigung-abnahmegarantie';}if(service.value==='endreinigung-abnahmegarantie')selectedEndScope();selectedInclusions();$('quote-combination-note').hidden=!$('combine-services').value.trim();{const r=window.DGSFixedPrice.row(pack.value),caption=pack.selectedOptions[0]?.dataset.scopeLabel||pack.selectedOptions[0]?.textContent||'',detail=$('selected-package-detail');detail.textContent=r?.label||'';const norm=x=>x.toLowerCase().replace(/[^a-z0-9äöü]/g,'');detail.hidden=!r||norm(caption)===norm(r.label);}renderOverview();
   const completeOnlinePrice=$('quote-price-label').textContent==='Gesamtpreis'&&$('quote-online-price').value;
   const message=messageStart+(completeOnlinePrice
@@ -1049,6 +1062,9 @@ const zone=host.querySelector("#fixed-zone").closest(".field");
   put('pdf-quote-date',date);
   put('pdf-quote-title',service.value==='endreinigung-abnahmegarantie'?'Endreinigung mit Abnahmegarantie':vehicle?(service.value==='auto'?'Auto-Innenreinigung':'Autositze reinigen und pflegen'):label());
   put('pdf-quote-package',packageName+(estimate.quantity>1?' · '+estimate.quantity+' gleiche Pakete':''));
+  const measurements=submittedMeasurements();
+  put('pdf-quote-measures',measurements);
+  $('pdf-quote-measures-box').hidden=!measurements;
   put('pdf-quote-place',town||'Wird vor dem Auftrag bestätigt');
   put('pdf-quote-place-label',vehicle?'PLZ / Ort':'Einsatzort');
   put('pdf-quote-name',name);
@@ -1343,13 +1359,20 @@ const metricHelp=metricEditor.querySelector('#metric-help');
 function validMetricSize(rule){
   return useRooms(rule)?Boolean(rooms.value):Boolean(sizeInput.value&&sizeInput.validity.valid&&(!rule.integer||Number.isInteger(sizeInput.valueAsNumber)));
 }
+function fittingMetricPackages(rule){
+  const roomBounds={1.5:service()?.id==='endreinigung-abnahmegarantie'?40:65,2.5:65,3.5:85,4.5:110,5.5:135};
+  const byRooms=useRooms(rule),valid=validMetricSize(rule);
+  const hasInput=byRooms?Boolean(rooms.value):Boolean(sizeInput.value||sizeInput.validity.badInput);
+  if(hasInput&&!valid)return [];
+  const size=valid?(byRooms?roomBounds[rooms.value]:sizeInput.valueAsNumber):0;
+  const baths=Number(bathInput.value);
+  return rule.bounds.filter(([max,maxBaths])=>size<=max&&(!rule.baths||baths<=maxBaths))
+   .map(([, ,index])=>'fp-'+String(index).padStart(3,'0'));
+}
 function updateMetricPackage(){
   const rule=metricRule();
   if(!rule)return;
-  const roomBounds={1.5:service()?.id==='endreinigung-abnahmegarantie'?40:65,2.5:65,3.5:85,4.5:110,5.5:135};
-  const size=useRooms(rule)?roomBounds[rooms.value]:sizeInput.valueAsNumber,baths=Number(bathInput.value);
-  const range=validMetricSize(rule)&&rule.bounds.find(([max,maxBaths])=>size<=max&&(!rule.baths||baths<=maxBaths));
-  scopePackage.value=range?'fp-'+String(range[2]).padStart(3,'0'):'custom';
+  scopePackage.value=(validMetricSize(rule)&&fittingMetricPackages(rule)[0])||'custom';
   scopePackage.dispatchEvent(new Event('change',{bubbles:true}));
 }
 metricEditor.addEventListener('input',()=>{sizeInput.setCustomValidity('');rooms.setCustomValidity('');updateMetricPackage();});
@@ -1361,7 +1384,6 @@ function missingMetricSize(){
 function syncPriceScope() {
   const id = service()?.id;
   const copy = priceEntryCopy[id];
-  const hasPackage = Boolean(id && window.DGSFixedPrice.options(id).some(row => row.id === scopePackage.value));
   if (scopeService !== id) {
     scopeInput.value = '';
     sizeInput.value = '';
@@ -1383,12 +1405,22 @@ function syncPriceScope() {
   metricEditor.querySelector('#metric-bath-field').hidden=!rule?.baths;
   const validSize=rule&&validMetricSize(rule);
   if(rule){
+    const matching=fittingMetricPackages(rule);
+    for(const option of scopePackage.options){
+      if(option.value!=='custom')option.disabled=!matching.includes(option.value);
+    }
+    if(scopePackage.value!=='custom'&&!matching.includes(scopePackage.value)){
+      scopePackage.value=(validSize&&matching[0])||'custom';
+    }
+  }
+  const hasPackage = Boolean(id && window.DGSFixedPrice.options(id).some(row => row.id === scopePackage.value));
+  if(rule){
     metricEditor.querySelector('label[for="metric-size"]').textContent=rule.label;
     sizeInput.name=rule.integer?'Anzahl_Fensterfluegel':'Flaeche_m2';
     sizeInput.step=rule.integer?'1':'any';
     sizeInput.min=rule.integer?'1':'0.1';
     sizeInput.inputMode=rule.integer?'numeric':'decimal';
-    metricHelp.textContent=(!hasPackage&&validSize?'Für diese Grösse gibt es kein Standardpaket. Sie können eine persönliche Offerte anfragen. ':byRooms?'Die Flächen- und Badgrenze des gewählten Pakets steht direkt beim Preis. ' : '')+(rule.help||'');
+    metricHelp.textContent=(!hasPackage&&validSize?'Für diese Grösse gibt es kein Standardpaket. Sie können eine persönliche Offerte anfragen. ':validSize&&hasPackage?'Es stehen nur Pakete zur Auswahl, die Ihre Angaben abdecken. ' : '')+(rule.help||'');
     scopePackageField.hidden=!hasPackage;
   }
   form.dataset.quoteMetric=rule&&!hasPackage&&!validSize?'waiting':'';
@@ -1428,6 +1460,7 @@ function priceScopeReady() {
   return false;
 }
 
+scopePackage.addEventListener('input', syncPriceScope);
 scopePackage.addEventListener('change', syncPriceScope);
 scopeInput.addEventListener('input', () => scopeInput.setCustomValidity(''));
 document.body.classList.add('guided-quote-active');

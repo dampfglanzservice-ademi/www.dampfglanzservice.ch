@@ -167,13 +167,20 @@ const metricHelp=metricEditor.querySelector('#metric-help');
 function validMetricSize(rule){
   return useRooms(rule)?Boolean(rooms.value):Boolean(sizeInput.value&&sizeInput.validity.valid&&(!rule.integer||Number.isInteger(sizeInput.valueAsNumber)));
 }
+function fittingMetricPackages(rule){
+  const roomBounds={1.5:service()?.id==='endreinigung-abnahmegarantie'?40:65,2.5:65,3.5:85,4.5:110,5.5:135};
+  const byRooms=useRooms(rule),valid=validMetricSize(rule);
+  const hasInput=byRooms?Boolean(rooms.value):Boolean(sizeInput.value||sizeInput.validity.badInput);
+  if(hasInput&&!valid)return [];
+  const size=valid?(byRooms?roomBounds[rooms.value]:sizeInput.valueAsNumber):0;
+  const baths=Number(bathInput.value);
+  return rule.bounds.filter(([max,maxBaths])=>size<=max&&(!rule.baths||baths<=maxBaths))
+   .map(([, ,index])=>'fp-'+String(index).padStart(3,'0'));
+}
 function updateMetricPackage(){
   const rule=metricRule();
   if(!rule)return;
-  const roomBounds={1.5:service()?.id==='endreinigung-abnahmegarantie'?40:65,2.5:65,3.5:85,4.5:110,5.5:135};
-  const size=useRooms(rule)?roomBounds[rooms.value]:sizeInput.valueAsNumber,baths=Number(bathInput.value);
-  const range=validMetricSize(rule)&&rule.bounds.find(([max,maxBaths])=>size<=max&&(!rule.baths||baths<=maxBaths));
-  scopePackage.value=range?'fp-'+String(range[2]).padStart(3,'0'):'custom';
+  scopePackage.value=(validMetricSize(rule)&&fittingMetricPackages(rule)[0])||'custom';
   scopePackage.dispatchEvent(new Event('change',{bubbles:true}));
 }
 metricEditor.addEventListener('input',()=>{sizeInput.setCustomValidity('');rooms.setCustomValidity('');updateMetricPackage();});
@@ -185,7 +192,6 @@ function missingMetricSize(){
 function syncPriceScope() {
   const id = service()?.id;
   const copy = priceEntryCopy[id];
-  const hasPackage = Boolean(id && window.DGSFixedPrice.options(id).some(row => row.id === scopePackage.value));
   if (scopeService !== id) {
     scopeInput.value = '';
     sizeInput.value = '';
@@ -207,12 +213,22 @@ function syncPriceScope() {
   metricEditor.querySelector('#metric-bath-field').hidden=!rule?.baths;
   const validSize=rule&&validMetricSize(rule);
   if(rule){
+    const matching=fittingMetricPackages(rule);
+    for(const option of scopePackage.options){
+      if(option.value!=='custom')option.disabled=!matching.includes(option.value);
+    }
+    if(scopePackage.value!=='custom'&&!matching.includes(scopePackage.value)){
+      scopePackage.value=(validSize&&matching[0])||'custom';
+    }
+  }
+  const hasPackage = Boolean(id && window.DGSFixedPrice.options(id).some(row => row.id === scopePackage.value));
+  if(rule){
     metricEditor.querySelector('label[for="metric-size"]').textContent=rule.label;
     sizeInput.name=rule.integer?'Anzahl_Fensterfluegel':'Flaeche_m2';
     sizeInput.step=rule.integer?'1':'any';
     sizeInput.min=rule.integer?'1':'0.1';
     sizeInput.inputMode=rule.integer?'numeric':'decimal';
-    metricHelp.textContent=(!hasPackage&&validSize?'Für diese Grösse gibt es kein Standardpaket. Sie können eine persönliche Offerte anfragen. ':byRooms?'Die Flächen- und Badgrenze des gewählten Pakets steht direkt beim Preis. ' : '')+(rule.help||'');
+    metricHelp.textContent=(!hasPackage&&validSize?'Für diese Grösse gibt es kein Standardpaket. Sie können eine persönliche Offerte anfragen. ':validSize&&hasPackage?'Es stehen nur Pakete zur Auswahl, die Ihre Angaben abdecken. ' : '')+(rule.help||'');
     scopePackageField.hidden=!hasPackage;
   }
   form.dataset.quoteMetric=rule&&!hasPackage&&!validSize?'waiting':'';
@@ -252,6 +268,7 @@ function priceScopeReady() {
   return false;
 }
 
+scopePackage.addEventListener('input', syncPriceScope);
 scopePackage.addEventListener('change', syncPriceScope);
 scopeInput.addEventListener('input', () => scopeInput.setCustomValidity(''));
 document.body.classList.add('guided-quote-active');
