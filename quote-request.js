@@ -312,6 +312,7 @@
   if(complete)notes.push('Wir bestätigen Preis, Umfang und Termin persönlich. Mit dem Absenden buchen Sie noch nicht.');
   else if(estimate.available)notes.push('Gesamtpreis folgt mit der Offerte.');
   $('print-quote').hidden=!complete;
+  $('quote-pdf-actions').hidden=!complete;
   $('seat-material-field').hidden=service.value!=='autopolsterreinigung';
   $('seat-material').disabled=service.value!=='autopolsterreinigung';
 

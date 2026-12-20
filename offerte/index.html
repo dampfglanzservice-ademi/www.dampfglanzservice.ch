@@ -119,7 +119,11 @@
  #print-summary .pdf-next p{margin-top:1mm;color:#535e6b}
  #print-summary .pdf-footer{margin-top:6mm;padding-top:2mm;border-top:1px solid #cbd0d6}
 }
-</style></head>
+</style><style>
+#quote-pdf-actions .quote-pdf-buttons{display:flex;flex-wrap:wrap;gap:8px}
+#quote-pdf-status:empty{display:none}
+#quote-pdf-download{display:inline-block;margin-top:8px;text-decoration:underline}
+</style><script src="/quote-pdf.js?v=20261220download" defer></script></head>
 <body id="top">
 <a class="skip" href="#main">Zum Inhalt</a><header class="header"><div class="container header-inner">
 <a class="brand" href="/" aria-label="Dampfglanzservice-Ademi – Startseite"><img src="/assets/brand.png" alt="" width="1200" height="1200" fetchpriority="high"><span>DAMPFGLANZSERVICE<span class="brand-sub">ADEMI <i>•</i> REINIGUNG</span></span></a><button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-nav">Menü <span aria-hidden="true">☰</span></button><nav id="main-nav" aria-label="Hauptnavigation"><a href="/leistungen/">Leistungen</a><a href="/regionen/">Regionen</a><a href="/ueber-uns/">Über uns</a><a href="/kontakt/">Kontakt</a><a class="nav-offerte" href="#main">Online-Offerte ↗</a></nav><a class="button primary" href="#main">Offerte anfragen <span aria-hidden="true">↗</span></a>
@@ -214,7 +218,14 @@
 <summary>Paket und Leistungsumfang</summary>
 <p id="quote-price-scope"></p>
 </details>
-<button hidden id="print-quote" class="button secondary" type="button">Onlineofferte drucken oder als PDF speichern</button>
+<div id="quote-pdf-actions" hidden>
+ <div class="quote-pdf-buttons">
+  <button id="download-quote-pdf" class="button secondary" type="button">Offerte als PDF speichern</button>
+  <button hidden id="print-quote" class="button secondary" type="button">Drucken</button>
+ </div>
+ <p id="quote-pdf-status" role="status" class="quote-price-note"></p>
+ <a id="quote-pdf-download" href="#" hidden>PDF erneut herunterladen</a>
+</div>
 </div>
 <div id="regional-request-context" class="fine-print" hidden></div>
 <h3>Kontakt</h3><div class="field"><label id="customer-place-label" for="customer-place">PLZ / Ort der Reinigung *</label><input id="customer-place" name="Ort" autocomplete="address-level2" maxlength="120" required placeholder="z. B. 9400 Rorschach" aria-describedby="place-distance-note"><ul id="place-suggestions" aria-label="Vorgeschlagene Einsatzorte" hidden></ul><small id="place-distance-note" aria-live="polite" hidden></small></div>
@@ -942,6 +953,7 @@ const zone=host.querySelector("#fixed-zone").closest(".field");
   if(complete)notes.push('Wir bestätigen Preis, Umfang und Termin persönlich. Mit dem Absenden buchen Sie noch nicht.');
   else if(estimate.available)notes.push('Gesamtpreis folgt mit der Offerte.');
   $('print-quote').hidden=!complete;
+  $('quote-pdf-actions').hidden=!complete;
   $('seat-material-field').hidden=service.value!=='autopolsterreinigung';
   $('seat-material').disabled=service.value!=='autopolsterreinigung';
 
