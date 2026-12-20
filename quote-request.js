@@ -408,7 +408,43 @@
  form.addEventListener('invalid',event=>{const details=event.target.closest('details');if(details)details.open=true;if(panel.hidden&&Object.hasOwn(catalog,service.value)){choice.hidden=true;panel.hidden=false;}},true);
  // Validation only. The one existing Basin handler remains the sole sender.
  form.addEventListener('submit',event=>{update();if(!Object.hasOwn(catalog,service.value)||!syncContact()||!validatePhotos()||!form.checkValidity()){event.preventDefault();form.reportValidity();return;}$('quote-summary').value=summary();});
- $('print-quote').addEventListener('click',()=>{update();const area=$('print-summary');area.replaceChildren();const heading=document.createElement('h1'),body=document.createElement('p');heading.textContent='Ihre Onlineofferte';body.style.whiteSpace='pre-line';body.textContent=summary();area.append(heading,body);window.print();});
+ $('print-quote').addEventListener('click',()=>{
+  update();
+  if($('print-quote').hidden)return;
+  const estimate=fixedEstimate(),row=window.DGSFixedPrice.row(pack.value);
+  if(!row||estimate.total===null)return;
+  const put=(id,value)=>{$(id).textContent=value;};
+  const vehicle=['auto','autopolsterreinigung'].includes(service.value);
+  const date=new Intl.DateTimeFormat('de-CH',{dateStyle:'long',timeZone:'Europe/Zurich'}).format(new Date());
+  const name=$('customer-name').value.trim(),town=place.value.trim();
+  const packageName=customerPackageName(row);
+  put('pdf-quote-date',date);
+  put('pdf-quote-title',service.value==='endreinigung-abnahmegarantie'?'Endreinigung mit Abnahmegarantie':vehicle?(service.value==='auto'?'Auto-Innenreinigung':'Autositze reinigen und pflegen'):label());
+  put('pdf-quote-package',packageName+(estimate.quantity>1?' · '+estimate.quantity+' gleiche Pakete':''));
+  put('pdf-quote-place',town||'Wird vor dem Auftrag bestätigt');
+  put('pdf-quote-place-label',vehicle?'PLZ / Ort':'Einsatzort');
+  put('pdf-quote-name',name);
+  $('pdf-quote-name-box').hidden=!name;
+  put('pdf-quote-scope',$('selected-package-scope').textContent);
+  const zone=$('fixed-zone').value;
+  const delivery=vehicle?autoHandover(zone).label:row.group==='teppich'?
+   'Gebündelte Abholung und Rückgabe; Termin und Material werden persönlich bestätigt.':'';
+  put('pdf-quote-delivery',delivery);
+  $('pdf-quote-delivery').hidden=!delivery;
+  const rows=estimate.priceItems.map(({label,amount},index)=>{
+   const line=document.createElement('tr'),heading=document.createElement('th'),price=document.createElement('td');
+   heading.scope='row';
+   heading.textContent=label;
+   price.textContent=(amount<0?'−':index>0&&amount>0?'+':'')+chfFormatter.format(Math.abs(amount));
+   line.append(heading,price);
+   return line;
+  });
+  $('pdf-quote-items').replaceChildren(...rows);
+  put('pdf-quote-total',chfFormatter.format(estimate.total));
+  put('pdf-quote-vat',row.unit==='je Termin'?'Pro Reinigungstermin, inkl. MwSt.':'Inkl. MwSt.');
+  $('print-summary').dataset.ready='true';
+  window.print();
+ });
  window.addEventListener('pagehide',()=>objectURLs.forEach(URL.revokeObjectURL));document.addEventListener('dgs:measurement-ready',reportContact);
  if(ctx.region){const text=$('regional-request-context');text.textContent='Ihre Anfrage für '+regionNames[ctx.region]+'. Bitte ergänzen oder korrigieren Sie bei Bedarf den genauen Einsatzort.';text.hidden=false;const hidden=document.createElement('input');hidden.type='hidden';hidden.name='DGS_Anfrageregion';hidden.value=regionNames[ctx.region];form.append(hidden);if(ctx.place&&!place.value)place.value=ctx.place;}
  if(ctx.combination)$('combine-services').value='Zusätzlich Matratzenreinigung. Grösse, Material und Zustand gemeinsam klären.';

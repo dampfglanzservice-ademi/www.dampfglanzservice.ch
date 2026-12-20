@@ -77,6 +77,48 @@
 #quote-price-breakdown li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:3px 0}
 #quote-price-breakdown li span:last-child{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
 #place-suggestions[hidden],#quote-price-breakdown[hidden]{display:none}
+</style><style>
+@page{size:A4;margin:9mm 16mm 12mm}
+@media print{
+ #print-summary:not([data-ready]){display:none!important}
+ body:has(#print-summary[data-ready]){background:#fff;color:#20262d;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body:has(#print-summary[data-ready])>:not(main){display:none!important}
+ body:has(#print-summary[data-ready]) main>:not(#print-summary){display:none!important}
+ #print-summary[data-ready]{display:block!important;margin:0;padding:0;max-width:none;font:10pt/1.42 Arial,Helvetica,sans-serif}
+ #print-summary :is(h1,h2,p){margin:0;color:inherit;white-space:normal}
+ #print-summary :is(h1,h2){letter-spacing:normal;line-height:1.16;font-family:inherit}
+ #print-summary :is(p,td,th){overflow-wrap:anywhere}
+ #print-summary a{color:inherit;text-decoration:none}
+ #print-summary .pdf-brand{display:flex;align-items:center;gap:10mm;padding-bottom:4mm;border-bottom:1.2mm solid #ce1727;break-inside:avoid}
+ #print-summary .pdf-brand img{width:40mm;height:40mm;object-fit:contain;flex:none}
+ #print-summary .pdf-brand p{margin-bottom:1mm}
+ #print-summary .pdf-brand .pdf-company{font-size:17pt;font-weight:700;line-height:1.17;margin-bottom:2mm}
+ #print-summary .pdf-brand .pdf-tagline{color:#535e6b;font-size:10.5pt;margin-bottom:2.2mm}
+ #print-summary .pdf-brand .pdf-uid{color:#535e6b;font-size:8.5pt}
+ #print-summary .pdf-body{padding-top:7mm}
+ #print-summary .pdf-meta,#print-summary .pdf-footer{display:flex;justify-content:space-between;gap:5mm;font-size:9pt;color:#535e6b;break-inside:avoid}
+ #print-summary .pdf-meta span:first-child{color:#b71926;font-weight:700;text-transform:uppercase;letter-spacing:.035em}
+ #print-summary h1{font-size:22pt;margin:2mm 0 1mm;break-after:avoid}
+ #print-summary .pdf-package{font-size:11pt;color:#535e6b}
+ #print-summary .pdf-customer,#print-summary .pdf-total{margin:4mm 0;background:#f1f2f3;border-radius:2mm;padding:3.4mm 4mm;break-inside:avoid}
+ #print-summary .pdf-customer p+p{margin-top:1mm}
+ #print-summary .pdf-customer strong{display:inline-block;min-width:27mm}
+ #print-summary .pdf-scope{margin:4mm 0;break-inside:avoid}
+ #print-summary .pdf-scope h2{font-size:10pt;text-transform:uppercase;background:#20262d;color:white;padding:2.4mm 4mm;border-radius:1mm}
+ #print-summary .pdf-scope p{padding:2.4mm 4mm 0;color:#323d47}
+ #print-summary .pdf-items{width:100%;border-collapse:collapse;margin:3mm 0 0;font-size:9.5pt}
+ #print-summary .pdf-items :is(th,td){padding:1.7mm 3mm;border-bottom:1px solid #dedfe2;text-align:left}
+ #print-summary .pdf-items :is(th,td):last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+ #print-summary .pdf-items tbody th{font-weight:400}
+ #print-summary .pdf-items tr{break-inside:avoid}
+ #print-summary .pdf-total{display:flex;align-items:center;justify-content:space-between;gap:3mm}
+ #print-summary .pdf-total div strong{text-transform:uppercase;font-size:9pt}
+ #print-summary .pdf-total p{color:#535e6b;font-size:9pt}
+ #print-summary #pdf-quote-total{color:#ce1727;font-size:23pt;line-height:1.15;white-space:nowrap;font-variant-numeric:tabular-nums}
+ #print-summary .pdf-next{margin-top:4mm;break-inside:avoid}
+ #print-summary .pdf-next p{margin-top:1mm;color:#535e6b}
+ #print-summary .pdf-footer{margin-top:6mm;padding-top:2mm;border-top:1px solid #cbd0d6}
+}
 </style></head>
 <body id="top">
 <a class="skip" href="#main">Zum Inhalt</a><header class="header"><div class="container header-inner">
@@ -207,7 +249,42 @@
 </section>
 <noscript><p>Für die Online-Anfrage benötigen Sie JavaScript. Sie können uns direkt unter <a href="tel:+41765024998">076 502 49 98</a> anrufen oder <a href="mailto:info@dampfglanzservice-ademi.ch">eine E-Mail schreiben</a>.</p></noscript>
 </div></form>
-</div></section><section id="print-summary" class="print-only"></section>
+</div></section><section id="print-summary" class="print-only" aria-labelledby="pdf-quote-title">
+ <header class="pdf-brand">
+  <img src="/assets/brand.png" alt="Logo Dampfglanzservice Ademi" width="1200" height="1200">
+  <div>
+   <p class="pdf-company">DAMPFGLANZSERVICE ADEMI</p>
+   <p class="pdf-tagline">Reinigung mit persönlichem Service</p>
+   <p>Ferki Ademi | 076 502 49 98</p>
+   <p><a href="mailto:info@dampfglanzservice-ademi.ch">info@dampfglanzservice-ademi.ch</a></p>
+   <p class="pdf-uid">UID CHE-199.157.071</p>
+  </div>
+ </header>
+ <article class="pdf-body">
+  <div class="pdf-meta"><span>Unverbindliche Onlineofferte</span><span id="pdf-quote-date"></span></div>
+  <h1 id="pdf-quote-title"></h1>
+  <p id="pdf-quote-package" class="pdf-package"></p>
+  <div class="pdf-customer">
+   <p id="pdf-quote-name-box" hidden><strong>Kundin / Kunde</strong> <span id="pdf-quote-name"></span></p>
+   <p><strong id="pdf-quote-place-label">Einsatzort</strong> <span id="pdf-quote-place"></span></p>
+  </div>
+  <section class="pdf-scope">
+   <h2>Vorgesehener Reinigungsumfang</h2>
+   <p id="pdf-quote-scope"></p>
+   <p id="pdf-quote-delivery" hidden></p>
+  </section>
+  <table class="pdf-items" aria-label="Preisübersicht">
+   <thead><tr><th scope="col">Preisposition</th><th scope="col">Betrag</th></tr></thead>
+   <tbody id="pdf-quote-items"></tbody>
+  </table>
+  <div class="pdf-total">
+   <div><strong>Berechneter Gesamtpreis</strong><p id="pdf-quote-vat"></p></div>
+   <strong id="pdf-quote-total"></strong>
+  </div>
+  <div class="pdf-next"><strong>So geht es weiter</strong><p>Senden Sie die Onlineofferte zur Bestätigung. Wir bestätigen Preis, Umfang und Termin persönlich. Mit dem Speichern oder Absenden der Onlineofferte entsteht noch keine Buchung.</p></div>
+  <div class="pdf-footer"><a href="https://www.dampfglanzservice-ademi.ch/">www.dampfglanzservice-ademi.ch</a><span>Onlineofferte</span></div>
+ </article>
+</section>
 <section class="section" aria-labelledby="preisbeispiele"><div class="container sq-width">
 <h2 id="preisbeispiele">Was kostet meine Reinigung?</h2>
 <p>Vier Beispiele inklusive MwSt. für den beschriebenen Normalumfang. Wählen Sie ein Paket, um den Preis mit Ihren Zusätzen zu sehen und die Auswahl zur persönlichen Bestätigung zu senden.</p>
@@ -960,7 +1037,43 @@ const zone=host.querySelector("#fixed-zone").closest(".field");
  form.addEventListener('invalid',event=>{const details=event.target.closest('details');if(details)details.open=true;if(panel.hidden&&Object.hasOwn(catalog,service.value)){choice.hidden=true;panel.hidden=false;}},true);
  // Validation only. The one existing Basin handler remains the sole sender.
  form.addEventListener('submit',event=>{update();if(!Object.hasOwn(catalog,service.value)||!syncContact()||!validatePhotos()||!form.checkValidity()){event.preventDefault();form.reportValidity();return;}$('quote-summary').value=summary();});
- $('print-quote').addEventListener('click',()=>{update();const area=$('print-summary');area.replaceChildren();const heading=document.createElement('h1'),body=document.createElement('p');heading.textContent='Ihre Onlineofferte';body.style.whiteSpace='pre-line';body.textContent=summary();area.append(heading,body);window.print();});
+ $('print-quote').addEventListener('click',()=>{
+  update();
+  if($('print-quote').hidden)return;
+  const estimate=fixedEstimate(),row=window.DGSFixedPrice.row(pack.value);
+  if(!row||estimate.total===null)return;
+  const put=(id,value)=>{$(id).textContent=value;};
+  const vehicle=['auto','autopolsterreinigung'].includes(service.value);
+  const date=new Intl.DateTimeFormat('de-CH',{dateStyle:'long',timeZone:'Europe/Zurich'}).format(new Date());
+  const name=$('customer-name').value.trim(),town=place.value.trim();
+  const packageName=customerPackageName(row);
+  put('pdf-quote-date',date);
+  put('pdf-quote-title',service.value==='endreinigung-abnahmegarantie'?'Endreinigung mit Abnahmegarantie':vehicle?(service.value==='auto'?'Auto-Innenreinigung':'Autositze reinigen und pflegen'):label());
+  put('pdf-quote-package',packageName+(estimate.quantity>1?' · '+estimate.quantity+' gleiche Pakete':''));
+  put('pdf-quote-place',town||'Wird vor dem Auftrag bestätigt');
+  put('pdf-quote-place-label',vehicle?'PLZ / Ort':'Einsatzort');
+  put('pdf-quote-name',name);
+  $('pdf-quote-name-box').hidden=!name;
+  put('pdf-quote-scope',$('selected-package-scope').textContent);
+  const zone=$('fixed-zone').value;
+  const delivery=vehicle?autoHandover(zone).label:row.group==='teppich'?
+   'Gebündelte Abholung und Rückgabe; Termin und Material werden persönlich bestätigt.':'';
+  put('pdf-quote-delivery',delivery);
+  $('pdf-quote-delivery').hidden=!delivery;
+  const rows=estimate.priceItems.map(({label,amount},index)=>{
+   const line=document.createElement('tr'),heading=document.createElement('th'),price=document.createElement('td');
+   heading.scope='row';
+   heading.textContent=label;
+   price.textContent=(amount<0?'−':index>0&&amount>0?'+':'')+chfFormatter.format(Math.abs(amount));
+   line.append(heading,price);
+   return line;
+  });
+  $('pdf-quote-items').replaceChildren(...rows);
+  put('pdf-quote-total',chfFormatter.format(estimate.total));
+  put('pdf-quote-vat',row.unit==='je Termin'?'Pro Reinigungstermin, inkl. MwSt.':'Inkl. MwSt.');
+  $('print-summary').dataset.ready='true';
+  window.print();
+ });
  window.addEventListener('pagehide',()=>objectURLs.forEach(URL.revokeObjectURL));document.addEventListener('dgs:measurement-ready',reportContact);
  if(ctx.region){const text=$('regional-request-context');text.textContent='Ihre Anfrage für '+regionNames[ctx.region]+'. Bitte ergänzen oder korrigieren Sie bei Bedarf den genauen Einsatzort.';text.hidden=false;const hidden=document.createElement('input');hidden.type='hidden';hidden.name='DGS_Anfrageregion';hidden.value=regionNames[ctx.region];form.append(hidden);if(ctx.place&&!place.value)place.value=ctx.place;}
  if(ctx.combination)$('combine-services').value='Zusätzlich Matratzenreinigung. Grösse, Material und Zustand gemeinsam klären.';
