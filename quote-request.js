@@ -38,7 +38,7 @@
   button.textContent=state==='success'?(test?'Testanfrage angenommen ✓':'Anfrage gesendet ✓'):state==='sending'?'Wird gesendet …':'Unverbindlich anfragen ↗';
   if(!status)return;
   status.dataset.state=state;
-  if(state!=='success'){status.removeAttribute('aria-labelledby');return;}
+  if(state!=='success'){if(state==='error')button.textContent=doc.getElementById('quote-price-label')?.textContent==='Gesamtpreis'?'Onlineofferte zur Bestätigung senden ↗':'Persönliche Offerte anfragen ↗';status.removeAttribute('aria-labelledby');return;}
   const mark=doc.createElement('span');mark.className='sq-success-mark';mark.setAttribute('aria-hidden','true');mark.textContent='✓';
   const body=doc.createElement('div'),heading=doc.createElement('h3'),message=doc.createElement('p');
   heading.id='quote-success-heading';heading.className='sq-success-title';heading.textContent=test?'Testanfrage angenommen':'Ihre Anfrage wurde erfolgreich übermittelt';
@@ -51,7 +51,7 @@
  const form=document.getElementById('quote-form');
  if(!form||form.dataset.shortRequest!=='true'||!window.DGSPrice)return;
  const $=id=>document.getElementById(id),catalog=window.DGSPrice.packages,ctx=contextFromQuery(location.search,catalog),isTest=new URLSearchParams(location.search).get('dgs_test')==='1';
- const service=$('service'),pack=$('package'),tier=$('cleaning-tier'),condition=$('condition'),handover=$('auto-handover'),budget=$('budget'),contact=$('customer-contact'),place=$('customer-place'),send=$('send-offer'),panel=$('request-contact'),choice=$('service-choice');
+ const service=$('service'),pack=$('package'),tier=$('cleaning-tier'),condition=$('condition'),handover=$('auto-handover'),budget=$('budget'),contact=$('customer-phone'),place=$('customer-place'),send=$('send-offer'),panel=$('request-contact'),choice=$('service-choice');
  form.addEventListener('dgs:submission-ui',event=>renderSubmissionUI({...event.detail,form,status:$('quote-status'),button:send,document}));
  const fileInputs=Array.from(form.querySelectorAll('[data-photo]')),dates=[1,2,3].map(n=>$('date-'+n)),perService=new Map();let previousService='',objectURLs=[];
  const photoFieldset=$('photo-1').closest('fieldset'),photoAnchor=document.createComment('original-photo-position');
@@ -65,7 +65,7 @@
   else if(photoFieldset.previousSibling!==photoAnchor)photoAnchor.after(photoFieldset);
   photoLegend.textContent=required?'Mindestens ein Sofa-Foto *':originalPhotoLegend;
   photoHelp.textContent=required?'Ein Übersichtsbild Ihres Sofas genügt, damit wir Grösse, Material und Zustand einschätzen können. Bis zu drei Fotos: JPG, PNG, WebP oder HEIC/HEIF vom iPhone. Zusammen höchstens 6 MB.':originalPhotoHelp;
-  wishesGeneral.textContent=required?'Name, Hinweise oder Termin · freiwillig':originalWishesGeneral;
+  wishesGeneral.textContent=required?'Hinweise oder Termin · freiwillig':originalWishesGeneral;
   $('clear-photos').textContent=required?'Ausgewählte Fotos entfernen':'Fotos weglassen';
   fileInputs[0].required=required&&!fileInputs.some(input=>input.files.length);
   validatePhotos(false);
@@ -106,11 +106,20 @@
   if(!pack.options.length){const option=document.createElement('option');option.value='custom';option.textContent='Noch gemeinsam klären';pack.append(option);}
  }
  function syncContact(){
-  let result=classifyContact(contact.value);
-  if(result?.email){const probe=document.createElement('input');probe.type='email';probe.value=result.email;if(!probe.checkValidity())result=null;}
-  $('customer-email').value=result?.email||'';$('customer-phone').value=result?.phone||'';
-  contact.setCustomValidity(contact.value&&!result?'Bitte geben Sie eine vollständige E-Mail-Adresse oder Telefonnummer ein.':'');
-  return result;
+  const digits=contact.value.replace(/\D/g,'');
+  const valid=Boolean(classifyContact(contact.value)?.phone&&digits.length>=9&&digits.length<=15);
+  contact.setCustomValidity(contact.value&&!valid?'Bitte geben Sie die vollständige Telefonnummer mit Vorwahl ein.':'');
+  for(const id of ['customer-name','customer-place']){
+   const field=$(id);
+   field.setCustomValidity(field.required&&field.value&&!field.value.trim()?'Bitte füllen Sie dieses Feld aus.':'');
+  }
+  return valid;
+ }
+ function syncRequiredScope(){
+  const end=service.value==='endreinigung-abnahmegarantie';
+  condition.options[1].textContent=end?'Wohnung leer, normal verschmutzt':'Normale Alltagsspuren';
+  condition.options[2].textContent=end?'Wohnung bewohnt oder stark verschmutzt':'Sonderfall / starke Spuren';
+  $('handover-date').disabled=!end;
  }
  function validateDates(){
   for(const input of dates){input.setCustomValidity('');if(input.value&&input.value<today)input.setCustomValidity('Bitte einen zukünftigen Termin wählen.');else if(input.value&&dates.filter(other=>other.value===input.value).length>1)input.setCustomValidity('Bitte unterschiedliche Termine auswählen.');}
@@ -147,7 +156,7 @@
   }
   const prices=window.DGSFixedPrice,estimate=fixedEstimate(),row=prices.row(pack.value),zone=$('fixed-zone')?.value;
   const auto=service.value==='auto',rug=service.value==='teppichreinigung';
-  const extraRequest=Boolean($('combine-services').value.trim());
+  const extraRequest=Boolean($('combine-services').value.trim()||form.querySelector('[name="Guenstigere_Alternative"]:checked')||(!$('budget').disabled&&$('budget').value));
   const endReduced=service.value==='endreinigung-abnahmegarantie'&&selectedEndScope().reduced;
   const complete=estimate.available&&estimate.total!==null&&!rug&&!extraRequest&&!endReduced;
   const amount=estimate.available&&!endReduced?(complete?estimate.total:estimate.min):null;
@@ -174,7 +183,7 @@
    notes.push(handover.value==='discuss'?'Übergabe noch klären.':handover.value==='outside15'?'Abholung weiter als 15 km persönlich klären.':handover.label);
   }
   if(extraRequest)notes.push('Weitere Wünsche werden separat geprüft.');
-  if(complete)notes.push('Preis und Umfang vor Auftrag bestätigen.');
+  if(complete)notes.push('Gilt für den gewählten Normalumfang. Senden Sie dieses Angebot zur Bestätigung von Preis, Umfang und Termin.');
   else if(estimate.available)notes.push('Gesamtpreis folgt mit der Offerte.');
 
   const setText=(id,value)=>{const element=$(id);if(element.textContent!==value)element.textContent=value;};
@@ -183,6 +192,9 @@
   amountElement.hidden=amount===null;
   setText('quote-price-amount',amount===null?'':new Intl.NumberFormat('de-CH',{style:'currency',currency:'CHF',minimumFractionDigits:0,maximumFractionDigits:2}).format(amount));
   setText('quote-price-note',notes.join(' '));
+  $('quote-online-price').value=amount===null?'':amountElement.textContent+(row?.unit==='je Termin'?' pro Reinigung':'')+' inkl. MwSt.';
+  $('quote-price-status').value=complete?'Berechneter Gesamtpreis · Preis, Umfang und Termin zur Bestätigung':amount===null?'Persönliche Offerte nötig':'Paketpreis · Gesamtpreis noch offen';
+  if(!submissionLocked(form))send.textContent=complete?'Onlineofferte zur Bestätigung senden ↗':'Persönliche Offerte anfragen ↗';
 
   $('quote-price-details').hidden=!row;
   setText('quote-price-package',row?row.label+(estimate.quantity>1?' · '+estimate.quantity+' Pakete':''):'');
@@ -198,12 +210,12 @@
   setText('quote-price-extras',extras.join(' · '));
   setText('quote-price-scope',row?$('selected-package-scope').textContent:'');
  }
- function summary(){const detail=window.DGSQuoteWizard?.scope()||((fallbackScope&&!fallbackScope.input.disabled)?fallbackScope.input.value.trim():'');return requestSummary({serviceLabel:label(),scope:selectedScope()+(detail?' Auswahl: '+detail:''),orientation:orientation(),place:place.value.trim()});}
+ function summary(){const detail=window.DGSQuoteWizard?.scope()||((fallbackScope&&!fallbackScope.input.disabled)?fallbackScope.input.value.trim():'');return requestSummary({serviceLabel:label(),scope:selectedScope()+(detail?' Auswahl: '+detail:''),orientation:[$('quote-price-status').value,$('quote-online-price').value,$('quote-price-note').textContent].filter(Boolean).join('\n'),place:place.value.trim()});}
  function renderPrice(){const F=window.DGSFixedPrice;F.render(document.getElementById('price-orientation'),service.value,false);$('price-orientation-note').textContent=['polsterreinigung','endreinigung-abnahmegarantie'].includes(service.value)?'Paketpreise bei normalem Zustand. Gesamtpreis mit vereinbarter Anfahrt vor Auftrag.':'';$('price-options').hidden=false;$('package-field').hidden=F.options(service.value).length===0;$('cleaning-tier-field').hidden=true;$('auto-handover-field').hidden=true;$('price-scope').textContent='Vereinbarter Umfang zum Fixpreis. Extras nur nach Absprache.';$('price-travel').textContent=service.value==='auto'||service.value==='autopolsterreinigung'?'Stationäre Reinigung im Silberturm in St. Gallen. Abholung und Rückgabe bis 15 km nach Vereinbarung kostenlos; weitere Strecken persönlich klären.':'Anfahrt bis 15 km ab Rorschach inklusive; darüber auf Anfrage.';window.DGSFixedPreviewForm?.sync(service.value);}
  function update(){
-  syncContact();validateDates();syncPhotoRequirement();syncServiceEntry();const auto=service.value==='auto',withScope=['auto','polsterreinigung','endreinigung-abnahmegarantie'].includes(service.value);
+  syncRequiredScope();syncContact();validateDates();syncPhotoRequirement();syncServiceEntry();const auto=service.value==='auto',withScope=['auto','polsterreinigung','endreinigung-abnahmegarantie'].includes(service.value);
   if(auto)handover.value=autoHandover($('fixed-zone')?.value).value;
-  setName(pack,'Paket',Object.hasOwn(catalog,service.value)&&pack.value!=='custom');setName(tier,'Autoreinigung_Umfang',auto&&['basis','intensiv'].includes(tier.value));setName(condition,'Zustand',['normal','special'].includes(condition.value));setName(handover,'Auto_Uebergabe',auto&&handover.value!=='discuss');
+  setName(pack,'Paket',Object.hasOwn(catalog,service.value)&&pack.value!=='custom');setName(tier,'Autoreinigung_Umfang',auto&&['basis','intensiv'].includes(tier.value));setName(condition,'Zustand',['normal','special','unknown'].includes(condition.value));setName(handover,'Auto_Uebergabe',auto&&handover.value!=='discuss');
   $('quote-location').value=auto?'rorschach':'unknown';
   const limit=Boolean(form.querySelector('[data-budget-mode="limit"]:checked'));budget.disabled=!limit;$('budget-field').hidden=!limit;
   const parts=Object.hasOwn(catalog,service.value)?[label()]:[];if(pack.value!=='custom'&&pack.selectedOptions.length)parts.push(pack.selectedOptions[0].dataset.scopeLabel||pack.selectedOptions[0].text);if(auto&&tier.value)parts.push(tier.selectedOptions[0].text);
@@ -219,7 +231,7 @@
  function showService(value,focus=true){
   if(!Object.hasOwn(catalog,value))return;
   if(previousService)perService.set(previousService,{pkg:pack.value,tier:tier.value,condition:condition.value,handover:handover.value});
-  service.value=value;packageList();const stored=perService.get(value)||{pkg:'custom',tier:'',condition:'',handover:'discuss'};
+  service.value=value;packageList();const stored=perService.get(value)||{pkg:'custom',tier:'',condition:'normal',handover:'discuss'};
   if(Array.from(pack.options).some(option=>option.value===stored.pkg))pack.value=stored.pkg;tier.value=stored.tier;condition.value=stored.condition;handover.value=stored.handover;previousService=value;
   $('selected-service').textContent=label();$('selected-service-row').hidden=false;choice.hidden=true;panel.hidden=false;
   const auto=['auto','autopolsterreinigung'].includes(value);$('customer-place-label').textContent=auto?'Ihre PLZ / Ihr Ort *':'PLZ / Ort der Reinigung *';
@@ -245,7 +257,7 @@
  if(ctx.region){const text=$('regional-request-context');text.textContent='Ihre Anfrage für '+regionNames[ctx.region]+'. Bitte ergänzen oder korrigieren Sie bei Bedarf den genauen Einsatzort.';text.hidden=false;const hidden=document.createElement('input');hidden.type='hidden';hidden.name='DGS_Anfrageregion';hidden.value=regionNames[ctx.region];form.append(hidden);if(ctx.place&&!place.value)place.value=ctx.place;}
  if(ctx.combination)$('combine-services').value='Zusätzlich Matratzenreinigung. Grösse, Material und Zustand gemeinsam klären.';
  $('service-fallback').hidden=true;service.required=false;choice.hidden=false;panel.hidden=true;
- if(ctx.service){perService.set(ctx.service,{pkg:ctx.pkg,tier:ctx.tier,condition:'',handover:'discuss'});showService(ctx.service,false);if(ctx.pkg!=='custom'||ctx.tier)$('request-price').open=true;}
+ if(ctx.service){perService.set(ctx.service,{pkg:ctx.pkg,tier:ctx.tier,condition:'normal',handover:'discuss'});showService(ctx.service,false);if(ctx.pkg!=='custom'||ctx.tier)$('request-price').open=true;}
  else{packageList();update();}
 })();
 

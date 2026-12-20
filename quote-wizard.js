@@ -179,7 +179,7 @@ function syncGuidedVehicle(){
  const choosing=guidedAutoMode==='vehicle';vehiclePart.hidden=!choosing;priceBlock.hidden=choosing;contactNav.hidden=choosing;
  if(choosing){const names=['Kleinwagen','Limousine / Kombi','SUV / Van bis 7 Sitze'];vehiclePart.innerHTML='<h2>Ihr Fahrzeug</h2><div class="vehicle-options">'+names.map((name,i)=>'<button type="button" class="option vehicle-option" data-guided-vehicle="'+i+'" aria-label="'+name+'" aria-pressed="'+(guidedVehicle===i)+'">'+vehicleOption(name,i).replace('Mittelklasse / Kombi','Limousine / Kombi')+'</button>').join('')+'</div><button type="button" class="button secondary" id="vehicle-unsure">Unsicher? Persönlich klären</button><button type="button" class="button secondary" id="vehicle-service-back">Zurück</button>';return;}
  const selected=pack.value;pack.replaceChildren(new Option('Umfang selbst beschreiben','custom'));
- for(const r of F.options('auto').filter(r=>r.index<9&&Math.floor(r.index/3)===guidedVehicle))pack.add(new Option(['Schnell','Intensiv','Komplett'][r.index%3],r.id));
+ for(const r of F.options('auto').filter(r=>r.index<9&&Math.floor(r.index/3)===guidedVehicle))pack.add(new Option(['Express','Intensiv','Premium'][r.index%3],r.id));
  pack.value=[...pack.options].some(o=>o.value===selected)?selected:'custom';
 }
 vehiclePart.addEventListener('click',e=>{
@@ -298,10 +298,11 @@ const singlePageInquiry = ['polsterreinigung', 'endreinigung-abnahmegarantie'].i
 document.body.classList.toggle('direct-service-inquiry', singlePageInquiry);
 if (singlePageInquiry) customScope.after(serviceEntryDetail, orientationNote);
 else priceBlock.querySelector('.sq-option-body').prepend(orientationNote);
-sofaOptionalSummary.textContent = s?.id === 'endreinigung-abnahmegarantie' ? 'Anfahrt ergänzen · freiwillig' : 'Zusätze und Anfahrt ergänzen · freiwillig';
+sofaOptionalSummary.textContent = 'Zusätze ergänzen · freiwillig';
 if (singlePageInquiry) stage = last;
 sofaOptional.open = !singlePageInquiry;
 sofaOptionalSummary.hidden = !singlePageInquiry;
+sofaOptional.hidden = s?.id === 'endreinigung-abnahmegarantie';
 sofaOptional.style.display = singlePageInquiry ? '' : 'contents';
 vehicleLocation.hidden = !['auto','autopolsterreinigung'].includes(s?.id);
 sofaServiceInfo.hidden = !singlePageInquiry;

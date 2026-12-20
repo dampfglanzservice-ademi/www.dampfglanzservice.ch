@@ -34,6 +34,40 @@
    return lines.filter(Boolean).join('\n');
   };
 
+  if(form.id==='quote-form'&&text('Preisstatus')){
+   const service=text('Leistung');
+   const value=id=>form.querySelector('#'+id)?.textContent.trim()||'';
+   const chosen=id=>form.querySelector('#'+id)?.selectedOptions[0]?.textContent.trim()||'';
+   const date=name=>{const v=text(name);return /^\d{4}-\d{2}-\d{2}$/.test(v)?v.split('-').reverse().join('.'):v;};
+   add('Leistung',selected('Leistung'));
+   add('Paket',value('quote-price-package')||selected('Paket'));
+   add('Onlinepreis',text('Onlinepreis'));
+   add('Preisstatus',text('Preisstatus'));
+   for(const name of ['Name','Telefon','email','Ort'])add(name,text(name));
+   add('Gewünschter Umfang',text('Auftragsumfang'));
+   add('Zustand',selected('Zustand'));
+   add('Anfahrt oder Übergabe',chosen('fixed-zone'));
+   add('Zusätze',value('quote-price-extras'));
+   if(service==='endreinigung-abnahmegarantie'){
+    add('Storen',text('Endreinigung_Storen'));
+    add('Keller',text('Endreinigung_Keller'));
+    add('Wohnungsabgabe',date('Wohnungsabgabe'));
+   }
+   add('Reinigungstermine',['Terminvorschlag_1','Terminvorschlag_2','Terminvorschlag_3'].map(date).filter(Boolean).join(' · '));
+   add('Zeitfenster',text('Zeitfenster'));
+   add('Hinweise',text('Auftragsdetails'));
+   add('Weitere Reinigungswünsche',text('Weitere_Reinigungswuensche'));
+   add('Preiswunsch',text('Preisvorschlag_CHF')?'CHF '+text('Preisvorschlag_CHF'):'');
+   add('Alternative gewünscht',text('Guenstigere_Alternative'));
+   for(const [name,v] of original){
+    if(typeof v!=='string'){if(v.size>0)ordered.append(name,v);continue;}
+    if(name.startsWith('Auswahl – ')&&v.trim()&&!/^(Noch offen|Ich bin unsicher)$/i.test(v.trim()))ordered.append(name,v);
+   }
+   add('Datenschutz',text('Datenschutz'));
+   add('DGS_Anfrageregion',text('DGS_Anfrageregion'));
+   return ordered;
+  }
+
   for(const name of ['Name','email','Telefon','Ort'])add(name,text(name));
   add('Leistung',selected('Leistung'));
   const service=text('Leistung');
