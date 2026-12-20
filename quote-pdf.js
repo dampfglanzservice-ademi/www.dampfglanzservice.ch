@@ -6,21 +6,34 @@
     line: '#d7dade', white: '#ffffff'
   };
   const LEFT = 17, RIGHT = 193, WIDTH = RIGHT - LEFT;
-  const safeText = (value) => String(value || '').replace(/[\u00a0\u202f]/g, ' ').replace(/−/g, '-');
+  const safeText = (value) => String(value || '').normalize('NFC').replace(/[\u00a0\u202f]/g, ' ').replace(/−/g, '-');
   const printable = /^[\x20-\x7e\xa0-\xff\u0152\u0153\u0160\u0161\u0178\u017d\u017e\u2013\u2014\u2018\u2019\u201c\u201d\u2022\u2026\u20ac]*$/u;
 
-  function buildPdf(Pdf, quote, logo) {
+  function needsQuoteFont(quote) {
+    return Object.values(quote).flat(Infinity).some(value => !printable.test(safeText(value)));
+  }
+
+  function buildPdf(Pdf, quote, logo, quoteFont) {
     const doc = new Pdf({ format: 'a4', unit: 'mm', compress: true });
+    if (quoteFont) {
+      doc.addFileToVFS('DejaVuSans.ttf', quoteFont);
+      doc.addFont('DejaVuSans.ttf', 'QuoteUnicode', 'normal', 'Identity-H');
+    }
     doc.setProperties({ title: 'Onlineofferte – ' + quote.title, author: 'Dampfglanzservice Ademi', subject: 'Unverbindliche Onlineofferte' });
     let y = 0;
     function textStyle(size, bold, color) {
-      doc.setFont('helvetica', bold ? 'bold' : 'normal');
+      doc.setFont(quoteFont && !bold ? 'QuoteUnicode' : 'helvetica', bold ? 'bold' : 'normal');
       doc.setFontSize(size);
       doc.setTextColor(color);
     }
     function text(value, x, baseline, options) {
       const valueForPdf = safeText(value);
-      if (!printable.test(valueForPdf)) throw new Error('Unsupported PDF characters');
+      if (!printable.test(valueForPdf)) {
+        const font = doc.getFont().metadata;
+        const supported = Array.from(valueForPdf).every(character =>
+          font.characterToGlyph?.(character.codePointAt(0)) > 0);
+        if (!supported) throw new Error('Unsupported PDF characters');
+      }
       doc.text(valueForPdf, x, baseline, options);
     }
     function lines(value, width) { return doc.splitTextToSize(safeText(value), width); }
@@ -154,7 +167,7 @@
     return doc;
   }
 
-  if (typeof module === 'object' && module.exports) module.exports = { buildPdf };
+  if (typeof module === 'object' && module.exports) module.exports = { buildPdf, needsQuoteFont };
   if (typeof document !== 'object') return;
   const button = document.getElementById('download-quote-pdf');
   const section = document.getElementById('print-summary');
@@ -162,7 +175,7 @@
   const link = document.getElementById('quote-pdf-download');
   if (!button || !section || !status || !link) return;
 
-  let pdfLibrary, previousUrl;
+  let pdfLibrary, quoteFontRequest, previousUrl;
   function getLibrary() {
     if (root.jspdf?.jsPDF) return Promise.resolve(root.jspdf.jsPDF);
     if (!pdfLibrary) {
@@ -175,6 +188,20 @@
       }).catch((error) => { pdfLibrary = undefined; throw error; });
     }
     return pdfLibrary;
+  }
+  function getQuoteFont() {
+    if (!quoteFontRequest) {
+      quoteFontRequest = fetch('/assets/vendor/DejaVuSans.ttf').then(response => {
+        if (!response.ok) throw new Error('PDF font could not load');
+        return response.blob();
+      }).then(blob => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      })).catch(error => { quoteFontRequest = undefined; throw error; });
+    }
+    return quoteFontRequest;
   }
   async function getLogo() {
     const image = section.querySelector('.pdf-brand img');
@@ -208,16 +235,18 @@
     link.hidden = true;
     status.textContent = 'PDF wird erstellt …';
     try {
-      const [Pdf, logo] = await Promise.all([getLibrary(), getLogo()]);
+      const [Pdf, logo, quoteFont] = await Promise.all([getLibrary(), getLogo(), needsQuoteFont(quote) ? getQuoteFont() : null]);
       if (section.dataset.ready !== 'true' || JSON.stringify(quote) !== JSON.stringify(readQuote())) {
         status.textContent = 'Die Offerte wurde geändert. Bitte speichern Sie die aktuelle PDF nochmals.';
         return;
       }
-      const blob = buildPdf(Pdf, quote, logo).output('blob');
+      const blob = buildPdf(Pdf, quote, logo, quoteFont).output('blob');
       if (previousUrl) URL.revokeObjectURL(previousUrl);
       previousUrl = URL.createObjectURL(blob);
       link.href = previousUrl;
-      link.download = 'Onlineofferte-Dampfglanzservice.pdf';
+      const serviceSlug = quote.title.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '');
+      link.download = 'Onlineofferte-' + (serviceSlug || 'Dampfglanzservice') + '.pdf';
       status.textContent = '';
       link.hidden = false;
       link.click();
