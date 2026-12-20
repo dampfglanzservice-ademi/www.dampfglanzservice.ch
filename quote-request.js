@@ -355,7 +355,7 @@
   for(const id of ['fixed-end-stores','fixed-end-cellar','end-stores-value','end-cellar-value']){const el=$(id);if(el)el.disabled=service.value!=='endreinigung-abnahmegarantie';}if(service.value==='endreinigung-abnahmegarantie')selectedEndScope();selectedInclusions();$('quote-combination-note').hidden=!$('combine-services').value.trim();{const r=window.DGSFixedPrice.row(pack.value),caption=pack.selectedOptions[0]?.dataset.scopeLabel||pack.selectedOptions[0]?.textContent||'',detail=$('selected-package-detail');detail.textContent=r?.label||'';const norm=x=>x.toLowerCase().replace(/[^a-z0-9äöü]/g,'');detail.hidden=!r||norm(caption)===norm(r.label);}renderOverview();
   const completeOnlinePrice=$('quote-price-label').textContent==='Gesamtpreis'&&$('quote-online-price').value;
   const message=messageStart+(completeOnlinePrice
-   ? ' Gesamtpreis laut Onlineofferte: '+completeOnlinePrice+'. Bitte bestätigen Sie Preis, Umfang und einen möglichen Termin.'
+   ? ' Gesamtpreis laut Onlineofferte: '+completeOnlinePrice.replace(/\.$/,'')+'. Bitte bestätigen Sie Preis, Umfang und einen möglichen Termin.'
    : ' Bitte nennen Sie mir den Gesamtpreis und einen möglichen Termin.');
   document.querySelectorAll('[data-quote-whatsapp]').forEach(link=>{link.href='https://wa.me/41765024998?text='+encodeURIComponent(message);link.setAttribute('aria-label',parts.length?parts.join(' · ')+' per WhatsApp anfragen':'Per WhatsApp anfragen');});
   $('quote-summary').value=summary();send.disabled=submissionLocked(form)||!Object.hasOwn(catalog,service.value);
