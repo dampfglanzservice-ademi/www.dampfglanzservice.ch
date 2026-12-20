@@ -133,15 +133,77 @@ customScope.after(serviceEntryDetail);
 const orientationNote = document.getElementById('price-orientation-note');
 let scopeService = null;
 
+const quoteMetricRules = {
+  wohnungsreinigung: {label:'Wohnfläche in m²', bounds:[[65,1,44],[85,1,45],[110,1,46],[135,2,47]], baths:true},
+  grundreinigung: {label:'Wohnfläche in m²', bounds:[[65,1,48],[85,1,49],[110,1,50],[135,2,51]], baths:true},
+  fruehlingsreinigung: {label:'Wohnfläche in m²', bounds:[[65,1,48],[85,1,49],[110,1,50],[135,2,51]], baths:true},
+  'endreinigung-abnahmegarantie': {label:'Wohnfläche in m²', bounds:[[40,1,52],[65,1,53],[85,1,54],[110,1,55],[135,2,56]], baths:true},
+  fensterreinigung: {label:'Anzahl Fensterflügel', bounds:[[6,1,57],[10,1,58],[14,1,59]], integer:true, help:'Ein Fenster mit zwei Flügeln zählt als zwei. Standardflügel sind höchstens 1,5 m² gross.'},
+  teppichreinigung: {label:'Fläche des losen Synthetikteppichs in m²', bounds:[[2,1,30],[4,1,31],[6,1,32],[8,1,33],[10,1,34],[12,1,35]], help:'Länge mal Breite. Der Tarif gilt für lose Synthetikteppiche mit gebündelter Abholung und Rückgabe.'},
+  wintergartenreinigung: {label:'Glasfläche in m²', bounds:[[20,1,61],[40,1,62]], help:'Für sicher erreichbare Glasflächen. Glasdach und Beschattung sind separat.'},
+  balkonreinigung: {label:'Balkonfläche in m²', bounds:[[10,1,63],[20,1,64]]},
+  terrassenreinigung: {label:'Terrassenfläche in m²', bounds:[[20,1,65],[40,1,66]]},
+  hochdruckreinigung: {label:'Reinigungsfläche in m²', bounds:[[20,1,75],[40,1,76]]},
+  bueroreinigung: {label:'Bürofläche in m²', bounds:[[100,1,67],[200,1,68]]},
+  praxisreinigung: {label:'Praxisfläche in m²', bounds:[[100,1,69],[200,1,70]]},
+  ladenreinigung: {label:'Verkaufsfläche in m²', bounds:[[100,1,71],[200,1,72]]},
+};
+function metricRule(){
+  if(service()?.id==='bueroreinigung'&&/treppenhaus|unterhaltsreinigung/i.test(document.getElementById('service').selectedOptions[0]?.textContent||''))return null;
+  return quoteMetricRules[service()?.id]||null;
+}
+const metricEditor=document.createElement('fieldset');
+metricEditor.className='field';
+metricEditor.hidden=true;
+metricEditor.innerHTML='<legend>Damit berechnen wir Ihren Preis</legend><div class="field"><label for="metric-size"></label><input id="metric-size" type="number" min="0.1" step="any" inputmode="decimal" max="100000" disabled></div><div class="field" id="metric-bath-field" hidden><label for="metric-baths">Anzahl Bäder</label><select id="metric-baths" name="Anzahl_Baeder" disabled><option value="1">Bis 1 Bad</option><option value="2">2 Bäder</option><option value="3">3 oder mehr Bäder</option></select></div><p class="fine-print" id="metric-help"></p>';
+scopePackageField.before(metricEditor);
+const sizeInput=metricEditor.querySelector('#metric-size');
+const bathInput=metricEditor.querySelector('#metric-baths');
+const metricHelp=metricEditor.querySelector('#metric-help');
+function validMetricSize(rule){
+  return Boolean(sizeInput.value&&sizeInput.validity.valid&&(!rule.integer||Number.isInteger(sizeInput.valueAsNumber)));
+}
+function updateMetricPackage(){
+  const rule=metricRule();
+  if(!rule)return;
+  const size=sizeInput.valueAsNumber,baths=Number(bathInput.value);
+  const range=validMetricSize(rule)&&rule.bounds.find(([max,maxBaths])=>size<=max&&(!rule.baths||baths<=maxBaths));
+  scopePackage.value=range?'fp-'+String(range[2]).padStart(3,'0'):'custom';
+  scopePackage.dispatchEvent(new Event('change',{bubbles:true}));
+}
+metricEditor.addEventListener('input',()=>{sizeInput.setCustomValidity('');updateMetricPackage();});
+function missingMetricSize(){
+  const rule=metricRule();
+  return Boolean(rule&&scopePackage.value==='custom'&&!validMetricSize(rule));
+}
+
 function syncPriceScope() {
   const id = service()?.id;
   const copy = priceEntryCopy[id];
   const hasPackage = Boolean(id && window.DGSFixedPrice.options(id).some(row => row.id === scopePackage.value));
   if (scopeService !== id) {
     scopeInput.value = '';
+    sizeInput.value = '';
+    bathInput.value = '1';
     scopeService = id;
   }
-  const describe = Boolean(id && !hasPackage);
+  const rule=metricRule();
+  metricEditor.hidden=!rule;
+  sizeInput.disabled=!rule;
+  bathInput.disabled=!rule?.baths;
+  metricEditor.querySelector('#metric-bath-field').hidden=!rule?.baths;
+  const validSize=rule&&validMetricSize(rule);
+  if(rule){
+    metricEditor.querySelector('label').textContent=rule.label;
+    sizeInput.name=rule.integer?'Anzahl_Fensterfluegel':'Flaeche_m2';
+    sizeInput.step=rule.integer?'1':'any';
+    sizeInput.min=rule.integer?'1':'0.1';
+    sizeInput.inputMode=rule.integer?'numeric':'decimal';
+    metricHelp.textContent=(!hasPackage&&validSize?'Für diese Grösse gibt es kein Standardpaket. Sie können eine persönliche Offerte anfragen. ':rule.baths?'Die Zimmerzahl allein bestimmt den Preis nicht. ' : '')+(rule.help||'');
+    scopePackageField.hidden=!hasPackage;
+  }
+  form.dataset.quoteMetric=rule&&!hasPackage&&!validSize?'waiting':'';
+  const describe = Boolean(id && !hasPackage && (!rule||validSize));
   scopePackageLabel.textContent = id ? 'Paket oder Umfang *' : scopePackageDefaultLabel;
   const customOption = scopePackage.querySelector('option[value="custom"]');
   if (customOption) customOption.textContent = 'Umfang selbst beschreiben';
@@ -156,6 +218,12 @@ function syncPriceScope() {
 }
 
 function priceScopeReady() {
+  if (missingMetricSize()) {
+    const rule=metricRule();
+    sizeInput.setCustomValidity('Bitte '+(rule.integer?'die Anzahl Fensterflügel':'die Fläche in m²')+' eingeben.');
+    sizeInput.reportValidity();
+    return false;
+  }
   if (scopeInput.disabled || scopeInput.value.trim()) return true;
   priceBlock.open = true;
   scopeInput.setCustomValidity('Bitte wählen Sie ein Paket oder beschreiben Sie den Umfang kurz.');
@@ -179,7 +247,7 @@ function syncGuidedVehicle(){
  const choosing=guidedAutoMode==='vehicle';vehiclePart.hidden=!choosing;priceBlock.hidden=choosing;contactNav.hidden=choosing;
  if(choosing){const names=['Kleinwagen','Limousine / Kombi','SUV / Van bis 7 Sitze'];vehiclePart.innerHTML='<h2>Ihr Fahrzeug</h2><div class="vehicle-options">'+names.map((name,i)=>'<button type="button" class="option vehicle-option" data-guided-vehicle="'+i+'" aria-label="'+name+'" aria-pressed="'+(guidedVehicle===i)+'">'+vehicleOption(name,i).replace('Mittelklasse / Kombi','Limousine / Kombi')+'</button>').join('')+'</div><button type="button" class="button secondary" id="vehicle-unsure">Unsicher? Persönlich klären</button><button type="button" class="button secondary" id="vehicle-service-back">Zurück</button>';return;}
  const selected=pack.value;pack.replaceChildren(new Option('Umfang selbst beschreiben','custom'));
- for(const r of F.options('auto').filter(r=>r.index<9&&Math.floor(r.index/3)===guidedVehicle))pack.add(new Option(['Express','Intensiv','Premium'][r.index%3],r.id));
+ for(const r of F.options('auto').filter(r=>r.index<9&&Math.floor(r.index/3)===guidedVehicle))pack.add(new Option(['Express','Intensiv','Premium'][r.index%3]+' · CHF '+r.grossCHF,r.id));
  pack.value=[...pack.options].some(o=>o.value===selected)?selected:'custom';
 }
 vehiclePart.addEventListener('click',e=>{
@@ -317,7 +385,7 @@ serviceEntryDetail.hidden = !singlePageInquiry || !priceCopy?.detail;
 offerTitle.textContent = priceCopy?.title || '';
 offerTitle.hidden = !priceCopy || (stage === last && !singlePageInquiry);
 const hasPackages = Boolean(s && window.DGSFixedPrice.options(s.id).length);
-guideBenefit.textContent = stage === 0 ? 'Wählen Sie Ihre Reinigung. Bei vielen Leistungen sehen Sie Paketpreis und Zusätze sofort. Erst danach entscheiden Sie, ob Sie die Offerte zur Bestätigung senden.' : priceCopy?.brief || priceCopy?.intro || (hasPackages ? 'Wählen Sie ein Paket oder beschreiben Sie den gewünschten Umfang.' : 'Beschreiben Sie kurz, was und wie viel wir reinigen sollen. Ungefähre Angaben genügen.');
+guideBenefit.textContent = stage === 0 ? 'Wählen Sie Ihre Reinigung. Bei vielen Leistungen sehen Sie Paketpreis und Zusätze sofort. Erst danach entscheiden Sie, ob Sie die Offerte zur Bestätigung senden.' : priceCopy?.brief || priceCopy?.intro || (hasPackages ? 'Wählen Sie ein Paket oder geben Sie die Grösse ein. Ihr Preis erscheint direkt darunter.' : 'Beschreiben Sie kurz, was und wie viel wir reinigen sollen. Ungefähre Angaben genügen.');
 priceSummary.textContent = priceCopy?.summary || 'Reinigungsumfang angeben';
 priceContinue.textContent = 'Weiter zu den Kontaktdaten';
 guideBenefit.hidden=!!s&&stage===last&&stage>0&&!singlePageInquiry;panel.hidden=!s||stage===0||(stage!==contactStage&&stage!==last);packagePart.hidden=!s||stage===0||stage!==contactStage;overviewPart.hidden=!s||stage===0||stage!==last;sendSlot.hidden=stage!==last||stage===0;let body='';
@@ -350,7 +418,7 @@ app.addEventListener('input',e=>{cancelAdvance();if(e.target.id==='service-searc
 contactNav.addEventListener('click',e=>{cancelAdvance();if(lock())return;const b=e.target.closest('button');if(b?.id==='wizard-contact-back'){if(model.service==='auto'&&guidedAutoMode==='package'){guidedAutoMode='vehicle';render();}else{stage=directContact?0:stage-1;render();}}else if(b?.id==='wizard-review'&&priceScopeReady()){stage++;render();}});
 document.getElementById('change-service').addEventListener('click',()=>{cancelAdvance();if(!lock()){stage=0;render();}});
 form.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();cancelAdvance();}});
-form.addEventListener('submit',e=>{cancelAdvance();const s=service();if(!s||stage!==s.groups.length+2||lock()){e.preventDefault();return;}if(!scopeInput.disabled&&!scopeInput.value.trim()){e.preventDefault();stage=s.groups.length+1;render();priceScopeReady();return;}for(let page=1;!directContact&&page<=s.groups.length;page++){const old=stage;stage=page;const error=validate();stage=old;if(error){e.preventDefault();stage=page;render();return;}}syncFields();});
+form.addEventListener('submit',e=>{cancelAdvance();const s=service();if(!s||stage!==s.groups.length+2||lock()){e.preventDefault();return;}if(missingMetricSize()||!scopeInput.disabled&&!scopeInput.value.trim()){e.preventDefault();stage=s.groups.length+1;render();priceScopeReady();return;}for(let page=1;!directContact&&page<=s.groups.length;page++){const old=stage;stage=page;const error=validate();stage=old;if(error){e.preventDefault();stage=page;render();return;}}syncFields();});
 form.addEventListener('dgs:submission-ui',e=>{cancelAdvance();const locked=['sending','success'].includes(e.detail.state);for(const b of form.querySelectorAll('button:not([type=submit])'))b.disabled=locked;});
 // Cancel pending navigation on fresh interaction or leaving the page. Never schedule from focus, input, render or arrow keys.
 app.addEventListener('pointerdown',cancelAdvance);

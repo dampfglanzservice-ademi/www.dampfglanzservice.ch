@@ -45,6 +45,9 @@
    add('Preisstatus',text('Preisstatus'));
    for(const name of ['Name','Telefon','email','Ort'])add(name,text(name));
    add('Gewünschter Umfang',text('Auftragsumfang'));
+   add('Fläche',text('Flaeche_m2')?text('Flaeche_m2')+' m²':'');
+   add('Fensterflügel',text('Anzahl_Fensterfluegel'));
+   add('Bäder',text('Anzahl_Baeder'));
    add('Zustand',selected('Zustand'));
    add('Bezug der Autositze',selected('Autositzbezug'));
    add('Anfahrt oder Übergabe',chosen('fixed-zone'));

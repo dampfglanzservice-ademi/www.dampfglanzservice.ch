@@ -26,7 +26,7 @@
  }
  function endScopeSelection(stores=true,cellar=true){return {stores,cellar,reduced:!stores||!cellar,scope:'Endreinigung der Wohnung mit Küche, Bad, Böden, Fenstern mit Rahmen und Geräten. Storen: '+(stores?'mitreinigen':'nicht gewünscht – nicht mitreinigen')+'. Keller: '+(cellar?'mitreinigen':'nicht gewünscht – nicht mitreinigen')+'. Abnahmegarantie inklusive: Reinigungsmängel an den beauftragten Flächen reinigen wir kostenlos nach. Der vollständige Gesamtpreis wird vor Auftrag bestätigt.'};}
  function requestSummary(m){
-  return ['Unverbindliche Reinigungsanfrage – Dampfglanzservice-Ademi','Leistung: '+m.serviceLabel,'Gewünschter Leistungsumfang: '+m.scope,'Preisübersicht der Hauptleistung: '+String(m.orientation).split('\n').filter(line=>!['Ihre Übersicht','Preisübersicht'].includes(line)).join(' · '),'Ort: '+m.place,'Preis, Umfang und Termin werden vor der Buchung persönlich bestätigt.'].join('\n');
+  return ['Onlineofferte – Dampfglanzservice-Ademi','Leistung: '+m.serviceLabel,'Gewünschter Leistungsumfang: '+m.scope,'Preisübersicht der Hauptleistung: '+String(m.orientation).split('\n').filter(line=>!['Ihre Übersicht','Preisübersicht'].includes(line)).join(' · '),'Ort: '+m.place,'Preis, Umfang und Termin werden vor der Buchung persönlich bestätigt.'].join('\n');
  }
  function submissionLocked(form){
   return ['sending','success'].includes(form.dataset.dgsSubmitState);
@@ -102,7 +102,7 @@
  const label=()=>service.selectedOptions[0]?.text||'Reinigung';
  const setName=(control,name,enabled)=>{if(enabled)control.setAttribute('name',name);else control.removeAttribute('name');};
  function packageList(){
-  pack.replaceChildren();for(const [value,text]of catalog[service.value]||[]){const option=document.createElement('option');option.value=value;const priceRow=['polsterreinigung','endreinigung-abnahmegarantie'].includes(service.value)?window.DGSFixedPrice?.row(value):null;const showPrice=priceRow?.kind==='package'&&Number.isFinite(priceRow.grossCHF);option.textContent=showPrice?text+' · CHF '+priceRow.grossCHF:text;if(showPrice)option.dataset.scopeLabel=text;pack.append(option);}
+  pack.replaceChildren();for(const [value,text]of catalog[service.value]||[]){const option=document.createElement('option');option.value=value;const priceRow=window.DGSFixedPrice?.row(value);const showPrice=priceRow?.kind==='package'&&Number.isFinite(priceRow.grossCHF);option.textContent=showPrice?text+' · CHF '+priceRow.grossCHF:text;if(showPrice)option.dataset.scopeLabel=text;pack.append(option);}
   if(!pack.options.length){const option=document.createElement('option');option.value='custom';option.textContent='Noch gemeinsam klären';pack.append(option);}
  }
  function syncContact(){
@@ -158,7 +158,7 @@
   const auto=['auto','autopolsterreinigung'].includes(service.value),rug=service.value==='teppichreinigung';
   const extraRequest=Boolean($('combine-services').value.trim()||form.querySelector('[name="Guenstigere_Alternative"]:checked')||(!$('budget').disabled&&$('budget').value));
   const endReduced=service.value==='endreinigung-abnahmegarantie'&&selectedEndScope().reduced;
-  const complete=estimate.available&&estimate.total!==null&&!rug&&!extraRequest&&!endReduced;
+  const complete=estimate.available&&estimate.total!==null&&!extraRequest&&!endReduced;
   const amount=estimate.available&&!endReduced?(complete?estimate.total:estimate.min):null;
   const notes=[];
   if(endReduced)notes.push('Storen oder Keller abgewählt. Wir bestätigen den angepassten Gesamtpreis vor Auftrag.');
@@ -171,12 +171,12 @@
    if(service.value==='moebelreinigung')notes.push('Für die ausgewählten Textilpolster.');
    if(service.value==='autopolsterreinigung')notes.push('CHF 40 pro Sitz für Textiltiefenreinigung oder Lederpflege.');
    if(rug){
-    notes.push('Material und Abholtermin noch bestätigen.');
+    notes.push('Für lose Synthetikteppiche. Eignung und Abholtermin bestätigen wir persönlich.');
     notes.push(estimate.travelConfirmed?'Gebündelte Abholung und Rückgabe bis 15 km ab Rorschach.':zone==='outside15'?'Abholung ausserhalb von 15 km persönlich klären.':'Abholung und Rückgabe noch klären.');
    }else if(!auto){
     notes.push(estimate.travelConfirmed?'Anfahrt bis 15 km ab Rorschach inklusive.':zone==='outside15'?'Anfahrt über 15 km persönlich klären.':'Anfahrt noch klären.');
    }
-  }else if(estimate.reason){
+  }else if(estimate.reason&&form.dataset.quoteMetric!=='waiting'){
    notes.push(estimate.reason);
   }
   if(auto){
@@ -186,12 +186,13 @@
   if(extraRequest)notes.push('Weitere Wünsche werden separat geprüft.');
   if(complete)notes.push('Gilt für den gewählten Normalumfang. Senden Sie dieses Angebot zur Bestätigung von Preis, Umfang und Termin.');
   else if(estimate.available)notes.push('Gesamtpreis folgt mit der Offerte.');
+  $('print-quote').hidden=!complete;
   $('seat-material-field').hidden=service.value!=='autopolsterreinigung';
   $('seat-material').disabled=service.value!=='autopolsterreinigung';
 
   const setText=(id,value)=>{const element=$(id);if(element.textContent!==value)element.textContent=value;};
   const amountElement=$('quote-price-amount');
-  setText('quote-price-label',complete?'Gesamtpreis':amount!==null?'Paketpreis':'Gesamtpreis folgt mit der Offerte');
+  setText('quote-price-label',complete?'Gesamtpreis':amount!==null?'Paketpreis':form.dataset.quoteMetric==='waiting'?'Grösse eingeben und Preis sehen':'Gesamtpreis folgt mit der Offerte');
   amountElement.hidden=amount===null;
   setText('quote-price-amount',amount===null?'':new Intl.NumberFormat('de-CH',{style:'currency',currency:'CHF',minimumFractionDigits:0,maximumFractionDigits:2}).format(amount));
   setText('quote-price-note',notes.join(' '));
@@ -260,7 +261,7 @@
  form.addEventListener('invalid',event=>{const details=event.target.closest('details');if(details)details.open=true;if(panel.hidden&&Object.hasOwn(catalog,service.value)){choice.hidden=true;panel.hidden=false;}},true);
  // Validation only. The one existing Basin handler remains the sole sender.
  form.addEventListener('submit',event=>{update();if(!Object.hasOwn(catalog,service.value)||!syncContact()||!validatePhotos()||!form.checkValidity()){event.preventDefault();form.reportValidity();return;}$('quote-summary').value=summary();});
- $('print-quote').addEventListener('click',()=>{update();const area=$('print-summary');area.replaceChildren();const heading=document.createElement('h1'),body=document.createElement('p');heading.textContent='Ihre unverbindliche Anfrageübersicht';body.style.whiteSpace='pre-line';body.textContent=summary();area.append(heading,body);window.print();});
+ $('print-quote').addEventListener('click',()=>{update();const area=$('print-summary');area.replaceChildren();const heading=document.createElement('h1'),body=document.createElement('p');heading.textContent='Ihre Onlineofferte';body.style.whiteSpace='pre-line';body.textContent=summary();area.append(heading,body);window.print();});
  window.addEventListener('pagehide',()=>objectURLs.forEach(URL.revokeObjectURL));document.addEventListener('dgs:measurement-ready',reportContact);
  if(ctx.region){const text=$('regional-request-context');text.textContent='Ihre Anfrage für '+regionNames[ctx.region]+'. Bitte ergänzen oder korrigieren Sie bei Bedarf den genauen Einsatzort.';text.hidden=false;const hidden=document.createElement('input');hidden.type='hidden';hidden.name='DGS_Anfrageregion';hidden.value=regionNames[ctx.region];form.append(hidden);if(ctx.place&&!place.value)place.value=ctx.place;}
  if(ctx.combination)$('combine-services').value='Zusätzlich Matratzenreinigung. Grösse, Material und Zustand gemeinsam klären.';
