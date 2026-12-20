@@ -348,6 +348,7 @@
   }
   breakdown.hidden=!lines.length;
   setText('quote-price-scope',row?$('selected-package-scope').textContent:'');
+  renderPrintSummary(complete?estimate:null,row);
  }
  function scopeDetails(){return window.DGSQuoteWizard?.scope()||((fallbackScope&&!fallbackScope.input.disabled)?fallbackScope.input.value.trim():'');}
  function summary(){const detail=scopeDetails();return requestSummary({serviceLabel:label(),scope:selectedScope()+(detail?' Auswahl: '+detail:''),orientation:[$('quote-price-status').value,$('quote-online-price').value,$('quote-price-breakdown').dataset.summary,$('quote-price-note').textContent].filter(Boolean).join('\n'),place:place.value.trim()});}
@@ -408,11 +409,9 @@
  form.addEventListener('invalid',event=>{const details=event.target.closest('details');if(details)details.open=true;if(panel.hidden&&Object.hasOwn(catalog,service.value)){choice.hidden=true;panel.hidden=false;}},true);
  // Validation only. The one existing Basin handler remains the sole sender.
  form.addEventListener('submit',event=>{update();if(!Object.hasOwn(catalog,service.value)||!syncContact()||!validatePhotos()||!form.checkValidity()){event.preventDefault();form.reportValidity();return;}$('quote-summary').value=summary();});
- $('print-quote').addEventListener('click',()=>{
-  update();
-  if($('print-quote').hidden)return;
-  const estimate=fixedEstimate(),row=window.DGSFixedPrice.row(pack.value);
-  if(!row||estimate.total===null)return;
+ function renderPrintSummary(estimate,row){
+  const printSection=$('print-summary');
+  if(!estimate||!row){delete printSection.dataset.ready;return;}
   const put=(id,value)=>{$(id).textContent=value;};
   const vehicle=['auto','autopolsterreinigung'].includes(service.value);
   const date=new Intl.DateTimeFormat('de-CH',{dateStyle:'long',timeZone:'Europe/Zurich'}).format(new Date());
@@ -442,8 +441,11 @@
   $('pdf-quote-items').replaceChildren(...rows);
   put('pdf-quote-total',chfFormatter.format(estimate.total));
   put('pdf-quote-vat',row.unit==='je Termin'?'Pro Reinigungstermin, inkl. MwSt.':'Inkl. MwSt.');
-  $('print-summary').dataset.ready='true';
-  window.print();
+  printSection.dataset.ready='true';
+ }
+ $('print-quote').addEventListener('click',()=>{
+  update();
+  if($('print-summary').dataset.ready==='true')window.print();
  });
  window.addEventListener('pagehide',()=>objectURLs.forEach(URL.revokeObjectURL));document.addEventListener('dgs:measurement-ready',reportContact);
  if(ctx.region){const text=$('regional-request-context');text.textContent='Ihre Anfrage für '+regionNames[ctx.region]+'. Bitte ergänzen oder korrigieren Sie bei Bedarf den genauen Einsatzort.';text.hidden=false;const hidden=document.createElement('input');hidden.type='hidden';hidden.name='DGS_Anfrageregion';hidden.value=regionNames[ctx.region];form.append(hidden);if(ctx.place&&!place.value)place.value=ctx.place;}
