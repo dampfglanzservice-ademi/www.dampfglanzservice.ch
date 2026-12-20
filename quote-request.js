@@ -28,6 +28,28 @@
   );
   return matchCity?.[0]??null;
  }
+ function localitySuggestions(raw){
+  const query=placeKey(raw);
+  if(!query||localityDistance(raw)!==null&&/^\d{4}\s/.test(query))return [];
+  const [,postal,name]=query.match(/^(?:(\d{1,4})(?:\s+|$))?(.*)$/);
+  if(!postal&&name.length<2)return [];
+  const results=[];
+  for(const [,codes,names,postalRequired] of localRoutes){
+   if(postalRequired)continue;
+   const aliases=names.split('|'),label=aliases[0];
+   const matchesName=!name||aliases.some(alias=>
+    placeKey(alias).startsWith(name)||placeKey(alias.replace(/[äöü]/gi,c=>({ä:'ae',ö:'oe',ü:'ue'}[c.toLowerCase()]))).startsWith(name)
+   );
+   if(!matchesName)continue;
+   const choices=postal?codes.split(' ').filter(code=>code.startsWith(postal)):[codes.split(' ')[0]];
+   for(const code of choices){
+    results.push(code+' '+label);
+    if(results.length===5)return results;
+   }
+  }
+  return results;
+ }
+ const chfFormatter=new Intl.NumberFormat('de-CH',{style:'currency',currency:'CHF',minimumFractionDigits:0,maximumFractionDigits:2});
  function classifyContact(raw){
   const value=String(raw||'').trim();
   if(value.includes('@'))return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)&&value.length<=160?{email:value,phone:''}:null;
@@ -72,7 +94,7 @@
   body.append(heading,message);status.replaceChildren(mark,body);status.setAttribute('aria-labelledby',heading.id);
   status.focus({preventScroll:true});status.scrollIntoView({block:'center',behavior:'instant'});
  }
- if(typeof module==='object'&&module.exports)module.exports={localityDistance,endScopeSelection,classifyContact,contextFromQuery,photoError,requestSummary,autoHandover,submissionLocked,renderSubmissionUI};
+ if(typeof module==='object'&&module.exports)module.exports={localityDistance,localitySuggestions,endScopeSelection,classifyContact,contextFromQuery,photoError,requestSummary,autoHandover,submissionLocked,renderSubmissionUI};
  if(typeof document==='undefined')return;
  const form=document.getElementById('quote-form');
  if(!form||form.dataset.shortRequest!=='true'||!window.DGSPrice)return;
@@ -141,6 +163,38 @@
   }
   return valid;
  }
+ const placeSuggestions=$('place-suggestions');
+ const placeField=place.closest('.field');
+ function closePlaceSuggestions(){placeSuggestions.hidden=true;}
+ function showPlaceSuggestions(){
+  const matches=localitySuggestions(place.value);
+  placeSuggestions.replaceChildren(...matches.map(value=>{
+   const item=document.createElement('li'),button=document.createElement('button');
+   button.type='button';
+   button.textContent=value;
+   item.append(button);
+   return item;
+  }));
+  placeSuggestions.hidden=!matches.length;
+ }
+ place.addEventListener('focus',showPlaceSuggestions);
+ place.addEventListener('input',showPlaceSuggestions);
+ placeField.addEventListener('focusout',event=>{
+  if(event.relatedTarget&&!placeField.contains(event.relatedTarget))closePlaceSuggestions();
+ });
+ document.addEventListener('pointerdown',event=>{if(!placeField.contains(event.target))closePlaceSuggestions();});
+ placeSuggestions.addEventListener('pointerdown',event=>{if(event.target.closest('button'))event.preventDefault();});
+ placeSuggestions.addEventListener('click',event=>{
+  const button=event.target.closest('button');
+  if(!button)return;
+  place.value=button.textContent;
+  place.focus();
+  place.dispatchEvent(new Event('input',{bubbles:true}));
+  closePlaceSuggestions();
+ });
+ placeField.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&!placeSuggestions.hidden){event.preventDefault();place.focus();closePlaceSuggestions();}
+ });
  let travelSelection=null;
  function syncPlaceTravel(){
   const message=$('place-distance-note'),zone=$('fixed-zone'),distance=$('fixed-distance');
@@ -219,7 +273,6 @@
   if(estimate.available){
    const unit=row.unit==='je Termin'?'Pro Reinigung, inkl. MwSt.':'Inkl. MwSt.';
    notes.push(unit);
-   if(estimate.minimumApplied)notes.push('Mindestauftragswert CHF '+estimate.minimum+' inklusive Anfahrt berücksichtigt.');
    if(!estimate.scopeConfirmed)notes.push('Zustand und Umfang noch klären.');
    if(service.value==='moebelreinigung')notes.push('Für die ausgewählten Textilpolster.');
    if(service.value==='autopolsterreinigung')notes.push('CHF 40 pro Sitz für Textiltiefenreinigung oder Lederpflege.');
@@ -228,11 +281,10 @@
     notes.push(estimate.travelConfirmed?'Gebündelte Abholung und Rückgabe bis 15 km ab Rorschach.':zone==='outside15'?'Abholung ausserhalb von 15 km persönlich klären.':'Abholung und Rückgabe noch klären.');
    }else if(!auto){
     if(estimate.longDistanceRate){
-     notes.push('Anfahrtspauschale CHF '+estimate.travel+' im angezeigten Betrag enthalten.');
      if(row.group==='end')notes.push('Mit Abnahmegarantie und kostenloser Nachreinigung im beauftragten Umfang.');
      if(row.group!=='end'&&!estimate.minimumApplied)notes.push('Mindestauftragswert CHF 300 inklusive Anfahrt.');
     }else if(zone==='fahrstrecke'){
-     notes.push(estimate.travelConfirmed?'Anfahrt CHF '+estimate.travel+' im Gesamtpreis enthalten. Die ersten 15 km pro Weg sind inklusive.':$('fixed-distance')?.valueAsNumber>30?'Für diese Leistung bestätigen wir die Anfahrt über 30 km persönlich.':'Einfache Fahrstrecke ab Rorschach eingeben, damit wir die Anfahrt berechnen.');
+     notes.push(estimate.travelConfirmed?'Die ersten 15 km pro Weg sind inklusive.':$('fixed-distance')?.valueAsNumber>30?'Für diese Leistung bestätigen wir die Anfahrt über 30 km persönlich.':'Einfache Fahrstrecke ab Rorschach eingeben, damit wir die Anfahrt berechnen.');
     }else {
      notes.push(estimate.travelConfirmed?'Anfahrt bis 15 km ab Rorschach inklusive.':zone==='zuerich-stadt'?'Für dieses Paket bestätigen wir die Anfahrt in der Stadt Zürich persönlich.':zone==='outside15'?'Anfahrt über 15 km persönlich klären.':'Anfahrt noch klären.');
     }
@@ -245,7 +297,7 @@
    notes.push(handover.value==='discuss'?'Übergabe noch klären.':handover.value==='outside15'?'Abholung weiter als 15 km persönlich klären.':handover.label);
   }
   if(extraRequest)notes.push('Weitere Wünsche werden separat geprüft.');
-  if(complete)notes.push('Gilt für den gewählten Normalumfang. Senden Sie dieses Angebot zur Bestätigung von Preis, Umfang und Termin.');
+  if(complete)notes.push('Wir bestätigen Preis, Umfang und Termin persönlich. Mit dem Absenden buchen Sie noch nicht.');
   else if(estimate.available)notes.push('Gesamtpreis folgt mit der Offerte.');
   $('print-quote').hidden=!complete;
   $('seat-material-field').hidden=service.value!=='autopolsterreinigung';
@@ -254,9 +306,9 @@
   const setText=(id,value)=>{const element=$(id);if(element.textContent!==value)element.textContent=value;};
   $('fixed-selection-summary').hidden=service.value==='auto'&&!row&&form.dataset.autoNeedsCustom!=='true';
   const amountElement=$('quote-price-amount');
-  setText('quote-price-label',complete?'Gesamtpreis':amount!==null?'Paketpreis':form.dataset.quoteMetric==='waiting'?'Grösse eingeben und Preis sehen':'Gesamtpreis folgt mit der Offerte');
+  setText('quote-price-label',complete?'Gesamtpreis':amount!==null?(estimate.priceItems.length>1?'Zwischenstand':'Paketpreis'):form.dataset.quoteMetric==='waiting'?'Grösse eingeben und Preis sehen':'Gesamtpreis folgt mit der Offerte');
   amountElement.hidden=amount===null;
-  setText('quote-price-amount',amount===null?'':new Intl.NumberFormat('de-CH',{style:'currency',currency:'CHF',minimumFractionDigits:0,maximumFractionDigits:2}).format(amount));
+  setText('quote-price-amount',amount===null?'':chfFormatter.format(amount));
   setText('quote-price-note',notes.join(' '));
   $('quote-online-price').value=amount===null?'':amountElement.textContent+(row?.unit==='je Termin'?' pro Reinigung':'')+' inkl. MwSt.';
   $('quote-price-status').value=complete?'Berechneter Gesamtpreis · Preis, Umfang und Termin zur Bestätigung':amount===null?'Persönliche Offerte nötig':'Paketpreis · Gesamtpreis noch offen';
@@ -264,20 +316,28 @@
 
   $('quote-price-details').hidden=!row;
   setText('quote-price-package',row?customerPackageName(row)+(estimate.quantity>1?' · '+estimate.quantity+' Pakete':''):'');
-  const headboard=prices.row($('fixed-headboard')?.value);
-  const storePrice=prices.row('fp-060')?.grossCHF;
-  const stores=Number($('fixed-stores')?.value||0);
-  const extras=(estimate.additional||[]).map(detail=>{
-   if(headboard&&detail===headboard.label)return detail+': CHF '+headboard.grossCHF;
-   if(row?.group==='fenster'&&stores&&storePrice!=null)return detail+': CHF '+stores*storePrice;
-   return detail;
+  const breakdown=$('quote-price-breakdown'),items=estimate.priceItems||[];
+  const details=items.length>1?items:[];
+  const lines=details.map(({label,amount},index)=>{
+   const value=chfFormatter.format(Math.abs(amount));
+   const formatted=amount<0?'−'+value:index>0&&amount>0?'+'+value:value;
+   return {label,value:formatted};
   });
-  if(estimate.longDistanceRate&&estimate.minimumApplied)extras.push('Differenz zum Mindestauftragswert: CHF '+estimate.minimumAdjustment);
-  $('quote-price-extras').hidden=!extras.length;
-  setText('quote-price-extras',extras.join(' · '));
+  const breakdownText=lines.map(({label,value})=>label+': '+value).join(' · ');
+  if(breakdown.dataset.summary!==breakdownText){
+   breakdown.dataset.summary=breakdownText;
+   breakdown.replaceChildren(...lines.map(({label,value})=>{
+    const line=document.createElement('li'),name=document.createElement('span'),price=document.createElement('span');
+    name.textContent=label;
+    price.textContent=value;
+    line.append(name,price);
+    return line;
+   }));
+  }
+  breakdown.hidden=!lines.length;
   setText('quote-price-scope',row?$('selected-package-scope').textContent:'');
  }
- function summary(){const detail=window.DGSQuoteWizard?.scope()||((fallbackScope&&!fallbackScope.input.disabled)?fallbackScope.input.value.trim():'');return requestSummary({serviceLabel:label(),scope:selectedScope()+(detail?' Auswahl: '+detail:''),orientation:[$('quote-price-status').value,$('quote-online-price').value,$('quote-price-extras').textContent,$('quote-price-note').textContent].filter(Boolean).join('\n'),place:place.value.trim()});}
+ function summary(){const detail=window.DGSQuoteWizard?.scope()||((fallbackScope&&!fallbackScope.input.disabled)?fallbackScope.input.value.trim():'');return requestSummary({serviceLabel:label(),scope:selectedScope()+(detail?' Auswahl: '+detail:''),orientation:[$('quote-price-status').value,$('quote-online-price').value,$('quote-price-breakdown').dataset.summary,$('quote-price-note').textContent].filter(Boolean).join('\n'),place:place.value.trim()});}
  function renderPrice(){const F=window.DGSFixedPrice;F.render(document.getElementById('price-orientation'),service.value,false);$('price-orientation-note').textContent=['polsterreinigung','endreinigung-abnahmegarantie'].includes(service.value)?'Paketpreise bei normalem Zustand. Gesamtpreis mit vereinbarter Anfahrt vor Auftrag.':'';$('price-options').hidden=false;$('package-field').hidden=F.options(service.value).length===0;$('cleaning-tier-field').hidden=true;$('auto-handover-field').hidden=true;$('price-scope').textContent='Vereinbarter Umfang zum Fixpreis. Extras nur nach Absprache.';$('price-travel').textContent=service.value==='auto'||service.value==='autopolsterreinigung'?'Stationäre Reinigung im Silberturm in St. Gallen. Abholung und Rückgabe bis 15 km nach Vereinbarung kostenlos; weitere Strecken persönlich klären.':'Anfahrt bis 15 km ab Rorschach inklusive. Für mobile Standardpakete sehen Sie weitere Fahrkosten direkt im Gesamtpreis.';window.DGSFixedPreviewForm?.sync(service.value);}
  function update(){
   syncPlaceTravel();syncRequiredScope();syncContact();validateDates();syncPhotoRequirement();syncServiceEntry();const auto=['auto','autopolsterreinigung'].includes(service.value),withScope=['auto','polsterreinigung','endreinigung-abnahmegarantie'].includes(service.value);
@@ -287,14 +347,15 @@
   const limit=Boolean(form.querySelector('[data-budget-mode="limit"]:checked'));budget.disabled=!limit;$('budget-field').hidden=!limit;
   const parts=Object.hasOwn(catalog,service.value)?[label()]:[];if(pack.value!=='custom'&&pack.selectedOptions.length)parts.push(pack.selectedOptions[0].dataset.scopeLabel||pack.selectedOptions[0].text);if(auto&&tier.value)parts.push(tier.selectedOptions[0].text);
   const vehicleService = ['auto','autopolsterreinigung'].includes(service.value);
-  const regionalContext = vehicleService
-    ? ' Reinigung im Silberturm in St. Gallen.'+(ctx.region?' Ich komme aus der Region '+regionNames[ctx.region]+'.':'')+' Meine PLZ / mein Ort: __.'
-    : (ctx.region?' Region: '+regionNames[ctx.region]+'.':'')+' PLZ / Ort: __.';
+  const enteredPlace=place.value.trim();
+  const regionalContext=(vehicleService?' Reinigung im Silberturm in St. Gallen.':'')+
+   (enteredPlace?(vehicleService?' Meine PLZ / mein Ort: ':' Einsatzort: ')+enteredPlace+'.':
+    ctx.region?' Region: '+regionNames[ctx.region]+'.':'');
   const messageStart=(parts.length?'Guten Tag, ich möchte '+parts.join(' · ')+' anfragen.':'Guten Tag, ich möchte eine Reinigung unverbindlich anfragen.')+regionalContext+(service.value==='endreinigung-abnahmegarantie'?' Storen: '+(selectedEndScope().stores?'mitreinigen':'nicht gewünscht')+'. Keller: '+(selectedEndScope().cellar?'mitreinigen':'nicht gewünscht')+'.':'');
   for(const id of ['fixed-end-stores','fixed-end-cellar','end-stores-value','end-cellar-value']){const el=$(id);if(el)el.disabled=service.value!=='endreinigung-abnahmegarantie';}if(service.value==='endreinigung-abnahmegarantie')selectedEndScope();selectedInclusions();$('quote-combination-note').hidden=!$('combine-services').value.trim();{const r=window.DGSFixedPrice.row(pack.value),caption=pack.selectedOptions[0]?.dataset.scopeLabel||pack.selectedOptions[0]?.textContent||'',detail=$('selected-package-detail');detail.textContent=r?.label||'';const norm=x=>x.toLowerCase().replace(/[^a-z0-9äöü]/g,'');detail.hidden=!r||norm(caption)===norm(r.label);}renderOverview();
   const completeOnlinePrice=$('quote-price-label').textContent==='Gesamtpreis'&&$('quote-online-price').value;
   const message=messageStart+(completeOnlinePrice
-   ? ' Angezeigter Gesamtpreis: '+completeOnlinePrice+'. Bitte bestätigen Sie Preis, Umfang und einen möglichen Termin.'
+   ? ' Gesamtpreis laut Onlineofferte: '+completeOnlinePrice+'. Bitte bestätigen Sie Preis, Umfang und einen möglichen Termin.'
    : ' Bitte nennen Sie mir den Gesamtpreis und einen möglichen Termin.');
   document.querySelectorAll('[data-quote-whatsapp]').forEach(link=>{link.href='https://wa.me/41765024998?text='+encodeURIComponent(message);link.setAttribute('aria-label',parts.length?parts.join(' · ')+' per WhatsApp anfragen':'Per WhatsApp anfragen');});
   $('quote-summary').value=summary();send.disabled=submissionLocked(form)||!Object.hasOwn(catalog,service.value);
@@ -302,6 +363,7 @@
  function reportContact(){if(!isTest&&!panel.hidden){try{window.DGSMeasurement?.step('quote','contact',false);}catch{}}}
  function showService(value,focus=true){
   if(!Object.hasOwn(catalog,value))return;
+  closePlaceSuggestions();
   if(previousService)perService.set(previousService,{pkg:pack.value,tier:tier.value,condition:condition.value,handover:handover.value});
   service.value=value;packageList();const stored=perService.get(value)||{pkg:'custom',tier:'',condition:'normal',handover:'discuss'};
   if(Array.from(pack.options).some(option=>option.value===stored.pkg))pack.value=stored.pkg;tier.value=stored.tier;condition.value=stored.condition;handover.value=stored.handover;previousService=value;
