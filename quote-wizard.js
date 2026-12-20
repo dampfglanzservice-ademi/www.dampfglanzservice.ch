@@ -317,7 +317,7 @@ serviceEntryDetail.hidden = !singlePageInquiry || !priceCopy?.detail;
 offerTitle.textContent = priceCopy?.title || '';
 offerTitle.hidden = !priceCopy || (stage === last && !singlePageInquiry);
 const hasPackages = Boolean(s && window.DGSFixedPrice.options(s.id).length);
-guideBenefit.textContent = stage === 0 ? 'Wählen Sie die gewünschte Reinigung.' : priceCopy?.brief || priceCopy?.intro || (hasPackages ? 'Wählen Sie ein Paket oder beschreiben Sie den gewünschten Umfang.' : 'Beschreiben Sie kurz, was und wie viel wir reinigen sollen. Ungefähre Angaben genügen.');
+guideBenefit.textContent = stage === 0 ? 'Wählen Sie Ihre Reinigung. Bei vielen Leistungen sehen Sie Paketpreis und Zusätze sofort. Erst danach entscheiden Sie, ob Sie die Offerte zur Bestätigung senden.' : priceCopy?.brief || priceCopy?.intro || (hasPackages ? 'Wählen Sie ein Paket oder beschreiben Sie den gewünschten Umfang.' : 'Beschreiben Sie kurz, was und wie viel wir reinigen sollen. Ungefähre Angaben genügen.');
 priceSummary.textContent = priceCopy?.summary || 'Reinigungsumfang angeben';
 priceContinue.textContent = 'Weiter zu den Kontaktdaten';
 guideBenefit.hidden=!!s&&stage===last&&stage>0&&!singlePageInquiry;panel.hidden=!s||stage===0||(stage!==contactStage&&stage!==last);packagePart.hidden=!s||stage===0||stage!==contactStage;overviewPart.hidden=!s||stage===0||stage!==last;sendSlot.hidden=stage!==last||stage===0;let body='';
