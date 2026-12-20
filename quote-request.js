@@ -202,6 +202,7 @@
   $('seat-material').disabled=service.value!=='autopolsterreinigung';
 
   const setText=(id,value)=>{const element=$(id);if(element.textContent!==value)element.textContent=value;};
+  $('fixed-selection-summary').hidden=service.value==='auto'&&!row&&form.dataset.autoNeedsCustom!=='true';
   const amountElement=$('quote-price-amount');
   setText('quote-price-label',complete?'Gesamtpreis':amount!==null?'Paketpreis':form.dataset.quoteMetric==='waiting'?'Grösse eingeben und Preis sehen':'Gesamtpreis folgt mit der Offerte');
   amountElement.hidden=amount===null;

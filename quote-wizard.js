@@ -91,7 +91,7 @@ const scopeExamples = {
   moebelreinigung: 'z. B. Tisch und zwei Schränke, betroffene Flächen beschreiben',
 };
 const priceEntryCopy = {
-  auto: {title:'Auto-Innenreinigung im Silberturm',brief:'Wählen Sie die Reinigung, die Ihr Auto braucht. Der Preis steht direkt am Paket.',summary:'Auto-Paket und Zusatzleistungen'},
+  auto: {title:'Auto-Innenreinigung im Silberturm',brief:'Drei Innenreinigungen. Preis und Leistung auf einen Blick.',summary:'Auto-Paket und Zusatzleistungen'},
   polsterreinigung: {
     title: 'Sofareinigung bei Ihnen zu Hause',
     intro: 'Textilsofa: 2 Sitze CHF 200, 3 Sitze CHF 250 – inklusive Rückseite und Kissen. Vor Ort in der Ostschweiz und im Kanton Zürich, auch Winterthur. Mindestens ein Sofa-Foto hochladen; Gesamtpreis vor Auftrag.',
@@ -231,6 +231,13 @@ function syncPriceScope() {
 }
 
 function priceScopeReady() {
+  if(service()?.id==='auto'&&scopePackage.value==='custom'&&form.dataset.autoNeedsCustom!=='true'){
+    const error=document.getElementById('auto-package-error');
+    error.textContent='Bitte wählen Sie ein Auto-Paket.';
+    error.hidden=false;
+    autoCards.querySelector('.auto-package-card')?.focus();
+    return false;
+  }
   if (missingMetricSize()) {
     const rule=metricRule();
     const input=useRooms(rule)?rooms:sizeInput;
@@ -252,15 +259,15 @@ overviewBack.addEventListener('click',e=>{if(e.target.closest('#guided-back')&&!
 
 
 const autoPackages=document.createElement('fieldset');
-autoPackages.className='field';
+autoPackages.className='auto-quote-packages';
 autoPackages.hidden=true;
-autoPackages.innerHTML='<legend>Auto-Paket auswählen</legend><p class="fine-print">Für Kleinwagen, Kombi und SUV/Van bis sieben Sitze. Sie bringen Ihr Auto zum Silberturm. Abholung bis 15 km nach Vereinbarung.</p><div class="options" id="auto-package-choices"></div>';
-scopePackageField.before(autoPackages);
+autoPackages.innerHTML='<legend>Welche Reinigung passt zu Ihrem Auto?</legend><p class="auto-quote-location">Silberturm St. Gallen · P1 beim Eingang · bis 7 Sitze</p><div id="auto-package-choices"></div><p id="auto-package-error" class="form-status" role="alert" hidden></p>';
+packagePart.prepend(autoPackages);
 const autoCards=autoPackages.querySelector('#auto-package-choices');
 const carOptions=[
- {name:'Express',description:'Schnelle Innenreinigung für den Alltag. Staubsaugen, Abfall entfernen, Innenscheiben und Armaturen wischen.'},
- {name:'Intensiv',description:'Gründliche Reinigung des Innenraums inklusive Kofferraum.'},
- {name:'Premium',description:'Intensiv plus Tiefenreinigung der Textilsitze oder Reinigung und Pflege der Ledersitze.'},
+ {name:'Express',purpose:'Für den Alltag',description:'Staubsaugen, Abfall entfernen, Innenscheiben und Armaturen wischen.'},
+ {name:'Intensiv',purpose:'Mit Kofferraum',description:'Gründliche Reinigung des gesamten Innenraums inklusive Kofferraum.'},
+ {name:'Premium',purpose:'Mit Sitzreinigung',description:'Intensiv plus Textilsitze tiefenreinigen oder Ledersitze reinigen und pflegen.'},
 ];
 function markAutoPackage(){
  for(const button of autoCards.querySelectorAll('[data-auto-package]'))button.setAttribute('aria-pressed',String(button.dataset.autoPackage===scopePackage.value));
@@ -280,13 +287,26 @@ function syncAutoPackages(){
   const row=prices.options('auto').find(price=>price.index===3*group+index);
   if(!row)continue;
   scopePackage.add(new Option(option.name,row.id));
-  const button=document.createElement('button'),title=document.createElement('strong'),detail=document.createElement('span');
-  button.type='button';button.className='option';button.dataset.autoPackage=row.id;
-  title.textContent=option.name+' · CHF '+row.grossCHF;detail.textContent=option.description;
-  button.append(title,document.createElement('br'),detail);autoCards.append(button);
+  const button=document.createElement('button');
+  button.type='button';
+  button.className='auto-package-card';
+  button.dataset.autoPackage=row.id;
+  const heading=document.createElement('span'),name=document.createElement('strong'),price=document.createElement('span');
+  heading.className='auto-package-heading';
+  price.className='auto-package-price';
+  name.textContent=option.name;
+  price.textContent='CHF '+row.grossCHF;
+  heading.append(name,price);
+  const purpose=document.createElement('span'),detail=document.createElement('span');
+  purpose.className='auto-package-purpose';
+  detail.className='auto-package-description';
+  purpose.textContent=option.purpose;
+  detail.textContent=option.description;
+  button.append(heading,purpose,detail);
+  autoCards.append(button);
  }
  const custom=document.createElement('button');
- custom.type='button';custom.className='button secondary';custom.dataset.autoPackage='custom';custom.textContent='Sonderumfang, z. B. mehr als sieben Sitze';
+ custom.type='button';custom.className='auto-package-custom';custom.dataset.autoPackage='custom';custom.textContent='Sonderwunsch oder mehr als 7 Sitze';
  autoCards.append(custom);
  scopePackage.value=selected;
  markAutoPackage();
@@ -295,6 +315,10 @@ autoCards.addEventListener('click',event=>{
  const button=event.target.closest('[data-auto-package]');
  if(!button||lock())return;
  scopePackage.value=button.dataset.autoPackage;
+ form.dataset.autoNeedsCustom=String(scopePackage.value==='custom');
+ const error=document.getElementById('auto-package-error');
+ error.hidden=true;
+ if(scopePackage.value==='custom')priceBlock.open=true;
  markAutoPackage();
  scopePackage.dispatchEvent(new Event('change',{bubbles:true}));
 });
@@ -320,7 +344,8 @@ function chooseService(id, specificLabel){directContact=false;if(!M.services.som
 // The wizard owns scope choices; stale URL packages must not contradict them.
 const oldPackage=document.getElementById('package'),oldTier=document.getElementById('cleaning-tier');
 if(oldPackage){const price=new URLSearchParams(location.search).get('preis');oldPackage.value=window.DGSFixedPrice?.options(id).some(r=>r.id===price)?price:window.DGSFixedPrice?.options(id).some(r=>r.id===oldPackage.value)?oldPackage.value:'custom';}if(oldTier)oldTier.value='';
-priceBlock.open=true;
+priceBlock.open=id!=='auto';
+form.dataset.autoNeedsCustom='false';
 legacyChoice.hidden=true;panel.hidden=true;syncFields();form.dispatchEvent(new Event('input',{bubbles:true}));}
 function actualSummary(){const rows=M.summary(model).slice(0,2).concat(detailRows());const selected=document.getElementById('service');for(const control of form.querySelectorAll('input[name],select[name],textarea[name]')){if(control.disabled||['hidden','submit'].includes(control.type)||control.name.startsWith('_')||control.closest('#quote-wizard')||control.parentElement===extraFields||control===selected||['email','Telefon'].includes(control.name)||(['checkbox','radio'].includes(control.type)&&!control.checked))continue;if(control.type==='file'){for(const file of control.files||[])rows.push(['Foto',file.name]);}else if(control.value.trim())rows.push([control.labels?.[0]?.textContent.trim()||control.name,control.tagName==='SELECT'?control.selectedOptions[0]?.textContent:control.value]);}return rows;}
 function validContact(){syncFields();form.dispatchEvent(new Event('input',{bubbles:true}));return form.reportValidity();}
@@ -407,13 +432,13 @@ sofaOptional.open = !singlePageInquiry;
 sofaOptionalSummary.hidden = !singlePageInquiry;
 sofaOptional.hidden = s?.id === 'endreinigung-abnahmegarantie';
 sofaOptional.style.display = singlePageInquiry ? '' : 'contents';
-vehicleLocation.hidden = !['auto','autopolsterreinigung'].includes(s?.id);
+vehicleLocation.hidden = s?.id !== 'autopolsterreinigung';
 sofaServiceInfo.hidden = !singlePageInquiry;
 sofaServiceLink.hidden = s?.id !== 'polsterreinigung';
 sofaCustomerVoice.hidden = s?.id !== 'polsterreinigung';
 endServiceLink.hidden = s?.id !== 'endreinigung-abnahmegarantie';
 customerPlaceInput.placeholder = s?.id === 'polsterreinigung' ? 'PLZ und Ort' : originalPlacePlaceholder;
-for (const contact of directContactLinks) contact.hidden = !s || (singlePageInquiry && contact.parentElement === overviewPart);
+for (const contact of directContactLinks) contact.hidden = !s || (s.id==='auto'&&contact.parentElement===packagePart) || (singlePageInquiry && contact.parentElement === overviewPart);
 const priceCopy = stage > 0 ? priceEntryCopy[s?.id] : undefined;
 serviceEntryDetail.textContent = priceCopy?.detail || '';
 serviceEntryDetail.hidden = !singlePageInquiry || !priceCopy?.detail;
@@ -421,7 +446,7 @@ offerTitle.textContent = priceCopy?.title || '';
 offerTitle.hidden = !priceCopy || (stage === last && !singlePageInquiry);
 const hasPackages = Boolean(s && window.DGSFixedPrice.options(s.id).length);
 guideBenefit.textContent = stage === 0 ? 'Wählen Sie Ihre Reinigung. Bei vielen Leistungen sehen Sie Paketpreis und Zusätze sofort. Erst danach entscheiden Sie, ob Sie die Offerte zur Bestätigung senden.' : priceCopy?.brief || priceCopy?.intro || (hasPackages ? 'Wählen Sie ein Paket oder geben Sie die Grösse ein. Ihr Preis erscheint direkt darunter.' : 'Beschreiben Sie kurz, was und wie viel wir reinigen sollen. Ungefähre Angaben genügen.');
-priceSummary.textContent = priceCopy?.summary || 'Reinigungsumfang angeben';
+priceSummary.textContent = s?.id==='auto' ? 'Zustand und Extras' : priceCopy?.summary || 'Reinigungsumfang angeben';
 priceContinue.textContent = 'Weiter zu den Kontaktdaten';
 guideBenefit.hidden=!!s&&stage===last&&stage>0&&!singlePageInquiry;panel.hidden=!s||stage===0||(stage!==contactStage&&stage!==last);packagePart.hidden=!s||stage===0||stage!==contactStage;overviewPart.hidden=!s||stage===0||stage!==last;sendSlot.hidden=stage!==last||stage===0;let body='';
 const regionField = form.elements.namedItem('DGS_Anfrageregion');
